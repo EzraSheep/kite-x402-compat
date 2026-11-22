@@ -4,8 +4,15 @@
 //! This crate performs no I/O and has no async code, so it can be embedded in
 //! any test harness.
 
+pub mod amount;
+pub mod caip2;
+pub mod catalog;
 pub mod codec;
+pub mod finding;
 pub mod types;
 
+pub use amount::{AmountError, AtomicAmount};
+pub use catalog::{CheckMeta, Level, CATALOG};
 pub use codec::{decode_header, decode_header_limited, encode_header, HeaderError};
+pub use finding::{Finding, Outcome, Severity};
 pub use types::*;

@@ -10,6 +10,7 @@ pub mod catalog;
 pub mod codec;
 pub mod finding;
 pub mod types;
+pub mod validate;
 
 pub use amount::{AmountError, AtomicAmount};
 pub use catalog::{CheckMeta, Level, CATALOG};

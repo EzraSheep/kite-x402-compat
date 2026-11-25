@@ -9,6 +9,7 @@ pub mod caip2;
 pub mod catalog;
 pub mod codec;
 pub mod finding;
+pub mod matching;
 pub mod types;
 pub mod validate;
 

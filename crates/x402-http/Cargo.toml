@@ -9,5 +9,17 @@ description = "Guarded HTTP client and black-box inspectors for x402 resource se
 [lib]
 name = "x402_http"
 
+[dependencies]
+x402-core.workspace = true
+x402-report.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "net", "time"] }
+url = "2"
+
+[dev-dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time"] }
+
 [lints]
 workspace = true

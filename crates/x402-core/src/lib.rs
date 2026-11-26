@@ -10,6 +10,7 @@ pub mod catalog;
 pub mod codec;
 pub mod finding;
 pub mod matching;
+pub mod options;
 pub mod types;
 pub mod validate;
 

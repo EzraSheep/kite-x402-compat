@@ -4,6 +4,8 @@ pub mod client;
 pub mod guard;
 pub mod inspect;
 mod payment_required;
+pub mod resource;
 
 pub use client::{fetch, ClientConfig, FetchError, Request, Response};
 pub use payment_required::payment_required_results;
+pub use resource::{analyze_challenge, inspect_resource, ResourceInspection, ResourceOptions};

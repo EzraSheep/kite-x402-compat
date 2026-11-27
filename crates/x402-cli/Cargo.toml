@@ -13,7 +13,16 @@ name = "kite-x402-compat"
 path = "src/main.rs"
 
 [dependencies]
+x402-http.workspace = true
+x402-report.workspace = true
 clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+axum = "0.8"
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
 
 [lints]
 workspace = true

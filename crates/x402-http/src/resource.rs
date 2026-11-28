@@ -76,7 +76,7 @@ fn error_result(id: &str, e: &FetchError) -> TestResult {
 
 fn unreachable_results(e: &FetchError) -> Vec<TestResult> {
     let mut out = vec![error_result("HTTP-001", e)];
-    for id in ["HTTP-002", "HTTP-003", "HDR-001", "HDR-002"] {
+    for id in ["HTTP-002", "HTTP-003", "HDR-001", "HDR-002", "CACHE-001"] {
         out.push(skipped(id, "no response received"));
     }
     out.extend(skip_body_checks("no response received"));
@@ -97,6 +97,46 @@ fn looks_like_v1(body: &[u8]) -> bool {
         .ok()
         .and_then(|v| v.get("x402Version").and_then(Value::as_u64))
         == Some(1)
+}
+
+/// CACHE-001: findings when the 402 can be stored and reused by shared caches.
+///
+/// A cached challenge would show one client's resource info or price to
+/// another. `no-store`, `private` and `no-cache` all prevent that; an explicit
+/// `public`, or positive freshness (`s-maxage`, else `max-age`) without them,
+/// does not. No `Cache-Control` at all is fine: a 402 is not cacheable by
+/// default (RFC 9111 section 3).
+pub fn analyze_cache(resp: &Response) -> Vec<Finding> {
+    let lines = resp.header_all("cache-control");
+    let directives: Vec<String> = lines
+        .iter()
+        .flat_map(|v| v.split(','))
+        .map(|d| d.trim().to_ascii_lowercase())
+        .filter(|d| !d.is_empty())
+        .collect();
+    let has = |name: &str| directives.iter().any(|d| d == name);
+    let secs = |name: &str| {
+        directives.iter().find_map(|d| {
+            d.strip_prefix(name)
+                .and_then(|r| r.strip_prefix('='))
+                .and_then(|n| n.trim_matches('"').parse::<u64>().ok())
+        })
+    };
+    if has("no-store") || has("private") || has("no-cache") {
+        return vec![];
+    }
+    let freshness = secs("s-maxage").or_else(|| secs("max-age")).unwrap_or(0);
+    if has("public") || freshness > 0 {
+        return vec![Finding::error(
+            "CACHE-001",
+            "Cache-Control",
+            format!(
+                "{:?} lets shared caches store the 402; add `no-store` (or `private`)",
+                lines.join(", ")
+            ),
+        )];
+    }
+    vec![]
 }
 
 /// Checks an already-received response. Pure: no I/O.
@@ -128,7 +168,7 @@ pub fn analyze_challenge(resp: &Response) -> (Vec<TestResult>, Option<Value>) {
         }
         skip_from(
             &mut out,
-            &["HTTP-002", "HTTP-003", "HDR-001", "HDR-002"],
+            &["HTTP-002", "HTTP-003", "HDR-001", "HDR-002", "CACHE-001"],
             "response is not 402",
         );
         out.extend(skip_body_checks("response is not 402"));
@@ -139,6 +179,12 @@ pub fn analyze_challenge(resp: &Response) -> (Vec<TestResult>, Option<Value>) {
         r.details.extend(hint);
         out.push(r);
     }
+
+    out.push(result(
+        "CACHE-001",
+        &analyze_cache(resp),
+        "not marked shared-cacheable",
+    ));
 
     // HTTP-002
     let lines = resp.headers.get_all("payment-required").iter().count();
@@ -286,6 +332,68 @@ mod tests {
             .status
     }
 
+    fn bare(headers: &[(&str, &str)]) -> Response {
+        let mut h = reqwest::header::HeaderMap::new();
+        for (k, v) in headers {
+            h.append(
+                reqwest::header::HeaderName::from_bytes(k.as_bytes()).unwrap(),
+                reqwest::header::HeaderValue::from_str(v).unwrap(),
+            );
+        }
+        Response {
+            status: 402,
+            headers: h,
+            body: vec![],
+            body_truncated: false,
+            final_url: Url::parse("http://x/").unwrap(),
+            redirects: vec![],
+            elapsed: std::time::Duration::ZERO,
+        }
+    }
+
+    #[test]
+    fn cache_control_on_the_402() {
+        for (cc, bad) in [
+            (None, false),
+            (Some("no-store"), false),
+            (Some("private, max-age=60"), false),
+            (Some("no-cache"), false),
+            (Some("public, no-store"), false),
+            (Some("max-age=0"), false),
+            (Some("public, max-age=0, s-maxage=0"), true), // explicit opt-in to storing
+            (Some("public"), true),
+            (Some("max-age=60"), true),
+            (Some("s-maxage=300"), true),
+            (Some("max-age=60, s-maxage=0"), false),
+            (Some("MAX-AGE=\"60\""), true),
+        ] {
+            let r = match cc {
+                Some(v) => bare(&[("cache-control", v)]),
+                None => bare(&[]),
+            };
+            assert_eq!(!analyze_cache(&r).is_empty(), bad, "{cc:?}");
+        }
+        let split = bare(&[
+            ("cache-control", "max-age=10"),
+            ("cache-control", "no-store"),
+        ]);
+        assert!(
+            analyze_cache(&split).is_empty(),
+            "directives across lines are combined"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_shared_cacheable_402_only_warns() {
+        let h = vec![
+            ("payment-required", SPEC.trim().to_owned()),
+            ("cache-control", "public, max-age=3600".to_owned()),
+        ];
+        let i = run(challenge(402, h, "")).await;
+        assert_eq!(st(&i, "CACHE-001"), Status::Warn);
+        assert_eq!(st(&i, "HTTP-001"), Status::Pass);
+    }
+
     #[tokio::test]
     async fn a_correct_402_passes_every_applicable_check() {
         let i = run(challenge(
@@ -305,7 +413,7 @@ mod tests {
             );
         }
         assert_eq!(st(&i, "HTTP-001"), Status::Pass);
-        assert_eq!(i.results.len(), 18);
+        assert_eq!(i.results.len(), 19);
     }
 
     #[tokio::test]
@@ -314,7 +422,7 @@ mod tests {
         assert_eq!(st(&i, "HTTP-001"), Status::Fail);
         assert!(i.results[0].message.contains("served without payment"));
         assert!(i.results[1..].iter().all(|r| r.status == Status::Skip));
-        assert_eq!(i.results.len(), 18);
+        assert_eq!(i.results.len(), 19);
     }
 
     #[tokio::test]

@@ -1,6 +1,7 @@
 //! Guarded HTTP access and black-box inspectors.
 
 pub mod client;
+pub mod cors;
 pub mod guard;
 pub mod inspect;
 mod payment_required;

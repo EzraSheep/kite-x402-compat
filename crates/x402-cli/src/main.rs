@@ -11,6 +11,7 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
+use x402_http::cors;
 use x402_http::inspect::{self, Kind};
 use x402_http::{ClientConfig, Method, ResourceOptions, Url};
 use x402_report::{exit_code, ReportBuilder};
@@ -59,6 +60,17 @@ struct ResourceArgs {
     /// Allow loopback / private / link-local targets (local development only).
     #[arg(long)]
     allow_local: bool,
+    /// Also run the browser (CORS) checks: one extra OPTIONS preflight. Use it
+    /// for servers meant to be called from a browser page.
+    #[arg(long)]
+    cors: bool,
+    /// Browser origin to impersonate for --cors.
+    #[arg(long, default_value = "https://app.example", requires = "cors")]
+    origin: String,
+    /// Extra request header the client's SDK sends; the preflight must allow
+    /// it too (repeatable, e.g. --preflight-header access-control-expose-headers).
+    #[arg(long = "preflight-header", value_name = "NAME", requires = "cors")]
+    preflight_headers: Vec<String>,
     #[command(flatten)]
     out: OutputArgs,
 }
@@ -138,9 +150,27 @@ async fn run(cli: Cli) -> Result<i32, String> {
                     ..ClientConfig::default()
                 },
             };
+            let origin = if a.cors {
+                Some(cors::normalize_origin(&a.origin)?)
+            } else {
+                None
+            };
             let inspection = x402_http::inspect_resource(&url, &opts).await;
             let mut b = ReportBuilder::new("resource", url.as_str());
             b.extend(inspection.results);
+            match origin {
+                Some(origin) => {
+                    let copts = cors::CorsOptions {
+                        origin,
+                        method: opts.method.clone(),
+                        extra_request_headers: a.preflight_headers.clone(),
+                    };
+                    b.extend(cors::inspect_cors(&url, &opts.client, &copts).await);
+                }
+                None => b.extend(cors::skipped_results(
+                    "--cors not given (browser checks are opt-in)",
+                )),
+            }
             let report = b.finish(started.elapsed().as_millis() as u64);
             emit(&report, a.out.format, a.out.output.as_deref())?;
             Ok(exit_code(&report, a.out.strict))

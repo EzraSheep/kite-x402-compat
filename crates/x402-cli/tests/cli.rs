@@ -260,3 +260,166 @@ fn resource_bad_url_or_method_exit_2() {
         Some(2)
     );
 }
+
+/// A 402 server with (optionally) complete CORS configuration.
+fn browser_server(cors: bool, allow_extra: bool) -> Router {
+    use axum::http::Method as M;
+    let header = std::fs::read_to_string(fixture("payment-required"))
+        .unwrap()
+        .trim()
+        .to_owned();
+    Router::new().route(
+        "/r",
+        axum::routing::any(move |m: M| {
+            let header = header.clone();
+            async move {
+                let o = "https://app.example";
+                let mut b = axum::response::Response::builder();
+                if m == M::OPTIONS {
+                    b = b.status(StatusCode::NO_CONTENT);
+                    if cors {
+                        let allow = if allow_extra {
+                            "content-type, payment-signature, x-sdk-trace"
+                        } else {
+                            "content-type, payment-signature"
+                        };
+                        b = b
+                            .header("access-control-allow-origin", o)
+                            .header("access-control-allow-headers", allow)
+                            .header("access-control-max-age", "600")
+                            .header("vary", "origin");
+                    }
+                } else {
+                    b = b
+                        .status(StatusCode::PAYMENT_REQUIRED)
+                        .header("payment-required", header);
+                    if cors {
+                        b = b
+                            .header("access-control-allow-origin", o)
+                            .header(
+                                "access-control-expose-headers",
+                                "payment-required, payment-response",
+                            )
+                            .header("vary", "origin");
+                    }
+                }
+                b.body(Body::empty()).unwrap()
+            }
+        }),
+    )
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn without_cors_flag_browser_checks_are_skipped_not_run() {
+    let addr = serve(browser_server(false, false)).await;
+    let mut c = bin();
+    c.args(["resource", &format!("http://{addr}/r"), "--allow-local"]);
+    let out = run(c).await;
+    assert_eq!(out.status.code(), Some(0));
+    assert!(stdout(&out).contains("SKIP  CORS-001"), "{}", stdout(&out));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn cors_flag_passes_a_browser_ready_server() {
+    let addr = serve(browser_server(true, false)).await;
+    let mut c = bin();
+    c.args([
+        "resource",
+        &format!("http://{addr}/r"),
+        "--allow-local",
+        "--cors",
+        "--origin",
+        "https://app.example",
+        "--format",
+        "json",
+    ]);
+    let out = run(c).await;
+    assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
+    let report = Report::from_json(&stdout(&out)).unwrap();
+    for id in [
+        "CORS-001",
+        "CORS-002",
+        "CORS-003",
+        "CORS-004",
+        "CORS-005",
+        "CORS-006",
+        "CACHE-001",
+    ] {
+        assert_eq!(
+            report.results.iter().find(|r| r.id == id).unwrap().status,
+            Status::Pass,
+            "{id}"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn cors_flag_warns_without_failing_and_strict_fails() {
+    let addr = serve(browser_server(false, false)).await;
+    let url = format!("http://{addr}/r");
+    let mut c = bin();
+    c.args(["resource", &url, "--allow-local", "--cors"]);
+    let out = run(c).await;
+    assert_eq!(out.status.code(), Some(0));
+    assert!(stdout(&out).contains("WARN  CORS-001"));
+    let mut c = bin();
+    c.args(["resource", &url, "--allow-local", "--cors", "--strict"]);
+    assert_eq!(run(c).await.status.code(), Some(1));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn preflight_header_catches_an_sdk_header_the_server_does_not_allow() {
+    let addr = serve(browser_server(true, false)).await;
+    let url = format!("http://{addr}/r");
+    let mut c = bin();
+    c.args([
+        "resource",
+        &url,
+        "--allow-local",
+        "--cors",
+        "--preflight-header",
+        "x-sdk-trace",
+    ]);
+    let out = run(c).await;
+    assert!(stdout(&out).contains("WARN  CORS-004"), "{}", stdout(&out));
+    let addr = serve(browser_server(true, true)).await;
+    let mut c = bin();
+    c.args([
+        "resource",
+        &format!("http://{addr}/r"),
+        "--allow-local",
+        "--cors",
+        "--preflight-header",
+        "x-sdk-trace",
+        "--strict",
+    ]);
+    assert_eq!(run(c).await.status.code(), Some(0));
+}
+
+#[test]
+fn cors_option_errors_exit_2() {
+    for args in [
+        vec![
+            "resource",
+            "http://x/",
+            "--cors",
+            "--origin",
+            "not-an-origin",
+        ],
+        vec![
+            "resource",
+            "http://x/",
+            "--cors",
+            "--origin",
+            "https://a.example/path",
+        ],
+        vec!["resource", "http://x/", "--origin", "https://a.example"], // needs --cors
+        vec!["resource", "http://x/", "--preflight-header", "x-a"],     // needs --cors
+    ] {
+        assert_eq!(
+            bin().args(&args).output().unwrap().status.code(),
+            Some(2),
+            "{args:?}"
+        );
+    }
+}

@@ -64,13 +64,13 @@ target; `offline` means it only runs on a saved object through
 | PAY-006 | Facilitator 5xx / invalid JSON / hang blocks the resource (fail closed) | none | recommended | Partial (R3-R9) | planned |
 | PAY-007 | `PAYMENT-RESPONSE` on success is a valid `SettlementResponse` | spec 5.3 | normative | None found | offline |
 | PAY-008 | Server verifies against its own advertised requirements | spec 5.2.2, 7.1 | normative | Partial (R11a, F10) | planned |
-| CORS-001 | 402 carries `Access-Control-Allow-Origin` for the caller | http.md Browser clients | recommended | None found | planned |
-| CORS-002 | `Access-Control-Expose-Headers` names both response headers | http.md Browser clients | recommended | None found | planned |
-| CORS-003 | Preflight is answered without payment | http.md Browser clients | recommended | None found | planned |
-| CORS-004 | Preflight allows `PAYMENT-SIGNATURE` and `Content-Type` | http.md Browser clients | recommended | None found | planned |
-| CORS-005 | Preflight sends a non-trivial `Access-Control-Max-Age` | http.md Browser clients | recommended | None found | planned |
-| CORS-006 | `Vary: Origin` when the origin is reflected | http.md Browser clients | recommended | None found | planned |
-| CACHE-001 | The 402 is not marked shared-cacheable | http.md Browser clients | recommended | None found (R17 is the paid 200) | planned |
+| CORS-001 | 402 carries `Access-Control-Allow-Origin` for the caller | http.md Browser clients | recommended | None found | implemented |
+| CORS-002 | `Access-Control-Expose-Headers` names both response headers | http.md Browser clients | recommended | None found | implemented |
+| CORS-003 | Preflight is answered without payment | http.md Browser clients | recommended | None found | implemented |
+| CORS-004 | Preflight allows `PAYMENT-SIGNATURE` and `Content-Type` | http.md Browser clients | recommended | None found | implemented |
+| CORS-005 | Preflight sends a non-trivial `Access-Control-Max-Age` | http.md Browser clients | recommended | None found | implemented |
+| CORS-006 | `Vary: Origin` when the origin is reflected | http.md Browser clients | recommended | None found | implemented |
+| CACHE-001 | The 402 is not marked shared-cacheable | http.md Browser clients | recommended | None found (R17 is the paid 200) | implemented |
 | KITE-001 | Profile file loads and is internally valid | n/a | profile | None found | planned |
 | KITE-002 | An advertised option targets a profile network | n/a | profile | None found | planned |
 | KITE-003 | Asset equals the profile's asset for that network | n/a | profile | None found | planned |
@@ -94,5 +94,8 @@ MCP and A2A. This project links to that tool instead of copying its checks.
   configured to use the tool's loopback mock facilitator.
 - `escrow` is exercised only as "two settles around the resource"; the
   mechanism-specific `step` distinction is not modelled.
+- CORS checks are opt-in (`--cors`) because the spec lets a server refuse browser
+  origins; v1 header spellings (`X-PAYMENT`, `X-PAYMENT-RESPONSE`) are not checked;
+  the 60 s `Max-Age` threshold is this tool's reading of "non-trivial".
 - Scheme-declared dynamic `extra` fields cannot be discovered black-box; the
   profile can list them (`dynamic_extra_fields`).

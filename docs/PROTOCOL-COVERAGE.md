@@ -51,11 +51,11 @@ target; `offline` means it only runs on a saved object through
 | OPT-016 | `accepted` with a different `maxTimeoutSeconds` is rejected | reference `findMatchingRequirements` | reference | None found | planned |
 | OPT-017 | `accepted` with a changed server-declared `extra` value is rejected | reference `findMatchingRequirements` | reference | None found | planned |
 | OPT-018 | `accepted` with an additional `extra` key is accepted | reference `paymentRequirementsMatchAccepted` | reference | None found | planned |
-| FAC-001 | `GET /supported` answers 200 with a JSON object | spec 7.3 | normative | Same (S0) | planned |
-| FAC-002 | `kinds`, `extensions`, `signers` present with correct types | spec 7.3.1 | normative | Same (S1) | offline |
-| FAC-003 | Every kind has version, scheme, CAIP-2 network | spec 7.3.1 | normative | Same (S1, S2) | offline |
-| FAC-004 | `signers` maps CAIP-2 patterns to string arrays | spec 7.3 | normative | Partial (S4) | offline |
-| FAC-005 | At least one V2 kind is advertised | spec 7.3 | recommended | Partial (S1) | offline |
+| FAC-001 | `GET /supported` answers 200 with a JSON object | spec 7.3 | normative | Same (S0) | implemented |
+| FAC-002 | `kinds`, `extensions`, `signers` present with correct types | spec 7.3.1 | normative | Same (S1) | implemented |
+| FAC-003 | Every kind has version, scheme, CAIP-2 network | spec 7.3.1 | normative | Same (S1, S2) | implemented |
+| FAC-004 | `signers` maps CAIP-2 patterns to string arrays | spec 7.3 | normative | Partial (S4) | implemented |
+| FAC-005 | At least one V2 kind is advertised | spec 7.3 | recommended | Partial (S1) | implemented |
 | PAY-001 | Unpaid request never reaches the facilitator | none | recommended | None found | planned |
 | PAY-002 | A valid payment is served | spec 2 | normative | Same (R1) | planned |
 | PAY-003 | Facilitator call order matches the resolved payment flow | spec 6.1 | normative | Partial (R19, library only) | planned |
@@ -90,6 +90,8 @@ MCP and A2A. This project links to that tool instead of copying its checks.
 
 ## Known limits
 
+- The facilitator inspector calls only `GET /supported`; `POST /verify` and
+  `POST /settle` of a real facilitator are not exercised (they need signed payloads).
 - Active probes (`OPT-01x`, `PAY-*`) only run against a server that has been
   configured to use the tool's loopback mock facilitator.
 - `escrow` is exercised only as "two settles around the resource"; the

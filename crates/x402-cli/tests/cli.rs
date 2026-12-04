@@ -423,3 +423,60 @@ fn cors_option_errors_exit_2() {
         );
     }
 }
+
+fn supported_server(body: &'static str, status: u16) -> Router {
+    Router::new().route(
+        "/v2/supported",
+        get(move || async move {
+            axum::response::Response::builder()
+                .status(StatusCode::from_u16(status).unwrap())
+                .header("content-type", "application/json")
+                .body(Body::from(body))
+                .unwrap()
+        }),
+    )
+}
+
+const GOOD_SUPPORTED: &str = r#"{"kinds":[{"x402Version":2,"scheme":"exact","network":"eip155:2368"}],"extensions":[],"signers":{"eip155:*":["0xabc"]}}"#;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn facilitator_command_exit_codes() {
+    let good = serve(supported_server(GOOD_SUPPORTED, 200)).await;
+    let mut c = bin();
+    c.args(["facilitator", &format!("http://{good}/v2"), "--allow-local"]);
+    let out = run(c).await;
+    assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
+    assert!(stdout(&out).contains("PASS  FAC-005"));
+
+    let v1 = serve(supported_server(
+        r#"{"kinds":[{"x402Version":1,"scheme":"exact","network":"base"}]}"#,
+        200,
+    ))
+    .await;
+    let mut c = bin();
+    c.args(["facilitator", &format!("http://{v1}/v2"), "--allow-local"]);
+    assert_eq!(run(c).await.status.code(), Some(1));
+
+    let mut c = bin();
+    c.args(["facilitator", &format!("http://{good}/v2")]); // local without --allow-local
+    assert_eq!(run(c).await.status.code(), Some(3));
+
+    assert_eq!(
+        bin()
+            .args(["facilitator", "not a url"])
+            .output()
+            .unwrap()
+            .status
+            .code(),
+        Some(2)
+    );
+    assert_eq!(
+        bin()
+            .args(["facilitator", "file:///etc/passwd"])
+            .output()
+            .unwrap()
+            .status
+            .code(),
+        Some(2)
+    );
+}

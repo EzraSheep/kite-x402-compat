@@ -30,6 +30,8 @@ struct Cli {
 enum Command {
     /// Check a resource server with one unpaid request (nothing is signed or paid).
     Resource(ResourceArgs),
+    /// Check a facilitator by calling GET <URL>/supported (read-only).
+    Facilitator(FacilitatorArgs),
     /// Check a saved header value or JSON object offline (no network).
     Inspect(InspectArgs),
 }
@@ -48,18 +50,45 @@ struct OutputArgs {
 }
 
 #[derive(Debug, Args)]
-struct ResourceArgs {
-    /// URL of the protected resource.
-    url: String,
-    /// HTTP method of the unpaid request.
-    #[arg(long, default_value = "GET")]
-    method: String,
+struct NetArgs {
     /// Per-request timeout in seconds.
     #[arg(long, default_value_t = 10, value_parser = clap::value_parser!(u64).range(1..=120))]
     timeout: u64,
     /// Allow loopback / private / link-local targets (local development only).
     #[arg(long)]
     allow_local: bool,
+}
+
+impl NetArgs {
+    fn client(&self) -> ClientConfig {
+        ClientConfig {
+            allow_local: self.allow_local,
+            timeout: Duration::from_secs(self.timeout),
+            ..ClientConfig::default()
+        }
+    }
+}
+
+#[derive(Debug, Args)]
+struct FacilitatorArgs {
+    /// Base URL of the facilitator, the prefix that serves /supported
+    /// (for example https://host/v2).
+    url: String,
+    #[command(flatten)]
+    net: NetArgs,
+    #[command(flatten)]
+    out: OutputArgs,
+}
+
+#[derive(Debug, Args)]
+struct ResourceArgs {
+    /// URL of the protected resource.
+    url: String,
+    /// HTTP method of the unpaid request.
+    #[arg(long, default_value = "GET")]
+    method: String,
+    #[command(flatten)]
+    net: NetArgs,
     /// Also run the browser (CORS) checks: one extra OPTIONS preflight. Use it
     /// for servers meant to be called from a browser page.
     #[arg(long)]
@@ -144,11 +173,7 @@ async fn run(cli: Cli) -> Result<i32, String> {
                 .map_err(|_| format!("invalid HTTP method {:?}", a.method))?;
             let opts = ResourceOptions {
                 method,
-                client: ClientConfig {
-                    allow_local: a.allow_local,
-                    timeout: Duration::from_secs(a.timeout),
-                    ..ClientConfig::default()
-                },
+                client: a.net.client(),
             };
             let origin = if a.cors {
                 Some(cors::normalize_origin(&a.origin)?)
@@ -171,6 +196,16 @@ async fn run(cli: Cli) -> Result<i32, String> {
                     "--cors not given (browser checks are opt-in)",
                 )),
             }
+            let report = b.finish(started.elapsed().as_millis() as u64);
+            emit(&report, a.out.format, a.out.output.as_deref())?;
+            Ok(exit_code(&report, a.out.strict))
+        }
+        Command::Facilitator(a) => {
+            let url = Url::parse(&a.url).map_err(|e| format!("invalid URL {:?}: {e}", a.url))?;
+            x402_http::guard::validate_url(&url).map_err(|e| e.to_string())?;
+            let inspection = x402_http::inspect_facilitator(&url, &a.net.client()).await;
+            let mut b = ReportBuilder::new("facilitator", url.as_str());
+            b.extend(inspection.results);
             let report = b.finish(started.elapsed().as_millis() as u64);
             emit(&report, a.out.format, a.out.output.as_deref())?;
             Ok(exit_code(&report, a.out.strict))

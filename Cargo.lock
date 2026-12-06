@@ -632,6 +632,14 @@ dependencies = [
 [[package]]
 name = "kite-x402-compat-testkit"
 version = "0.1.0"
+dependencies = [
+ "axum",
+ "kite-x402-compat-core",
+ "kite-x402-compat-http",
+ "kite-x402-compat-report",
+ "serde_json",
+ "tokio",
+]
 
 [[package]]
 name = "libc"

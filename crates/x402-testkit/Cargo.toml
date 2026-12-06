@@ -9,5 +9,13 @@ description = "Mock facilitator, reference resource server and active probes for
 [lib]
 name = "x402_testkit"
 
+[dependencies]
+x402-core.workspace = true
+x402-report.workspace = true
+x402-http.workspace = true
+axum = "0.8"
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
+
 [lints]
 workspace = true

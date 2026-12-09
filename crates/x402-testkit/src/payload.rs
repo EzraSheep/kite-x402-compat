@@ -13,6 +13,13 @@ pub const SYNTHETIC_PAYER: &str = "0x0000000000000000000000000000000000000001";
 
 /// Builds a `PaymentPayload` choosing `accepted`.
 pub fn synthetic_payload(accepted: &Value, resource_url: &str) -> Value {
+    synthetic_payload_with_nonce(accepted, resource_url, 1)
+}
+
+/// Like [`synthetic_payload`] with a caller-chosen nonce, so that consecutive
+/// probe requests are distinct (a server with replay protection would
+/// otherwise reject the second identical payment for the wrong reason).
+pub fn synthetic_payload_with_nonce(accepted: &Value, resource_url: &str, nonce: u64) -> Value {
     json!({
         "x402Version": 2,
         "resource": {"url": resource_url},
@@ -25,7 +32,7 @@ pub fn synthetic_payload(accepted: &Value, resource_url: &str) -> Value {
                 "value": accepted.get("amount").cloned().unwrap_or(Value::Null),
                 "validAfter": "0",
                 "validBefore": "4102444800",
-                "nonce": "0x0000000000000000000000000000000000000000000000000000000000000001"
+                "nonce": format!("0x{nonce:064x}")
             }
         }
     })
@@ -33,8 +40,13 @@ pub fn synthetic_payload(accepted: &Value, resource_url: &str) -> Value {
 
 /// The `PAYMENT-SIGNATURE` header value for [`synthetic_payload`].
 pub fn synthetic_header(accepted: &Value, resource_url: &str) -> String {
+    synthetic_header_with_nonce(accepted, resource_url, 1)
+}
+
+/// The `PAYMENT-SIGNATURE` header value for [`synthetic_payload_with_nonce`].
+pub fn synthetic_header_with_nonce(accepted: &Value, resource_url: &str, nonce: u64) -> String {
     // Encoding a serde_json::Value cannot fail.
-    encode_header(&synthetic_payload(accepted, resource_url)).unwrap_or_default()
+    encode_header(&synthetic_payload_with_nonce(accepted, resource_url, nonce)).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -55,6 +67,18 @@ mod tests {
         assert!(validate_payment_payload(&v).is_empty());
         assert_eq!(v["accepted"], accepted);
         assert_eq!(v["payload"]["authorization"]["value"], "1000");
+    }
+
+    #[test]
+    fn nonces_differ_per_request_and_are_32_byte_hex() {
+        let a = json!({"payTo": "0x1", "amount": "1"});
+        let n1 =
+            synthetic_payload_with_nonce(&a, "u", 1)["payload"]["authorization"]["nonce"].clone();
+        let n2 =
+            synthetic_payload_with_nonce(&a, "u", 2)["payload"]["authorization"]["nonce"].clone();
+        assert_ne!(n1, n2);
+        assert_eq!(n2.as_str().unwrap().len(), 66);
+        assert!(n2.as_str().unwrap().ends_with('2'));
     }
 
     #[test]

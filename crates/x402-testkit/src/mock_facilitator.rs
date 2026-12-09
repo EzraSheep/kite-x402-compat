@@ -350,6 +350,12 @@ impl MockFacilitator {
         self.shared.lock().settle.queue.extend(bs);
     }
 
+    /// Replaces the `/supported` body, for when the options to advertise are
+    /// only known after the target has been asked for its payment challenge.
+    pub fn set_supported(&self, supported: Value) {
+        self.shared.lock().supported = supported;
+    }
+
     /// Restores both endpoints to `Ok` and drops queued answers.
     pub fn reset_behavior(&self) {
         let mut g = self.shared.lock();
@@ -571,6 +577,18 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(m.calls()[0].body, Value::Null);
+    }
+
+    #[tokio::test]
+    async fn supported_can_be_replaced_after_start() {
+        let m = start().await;
+        m.set_supported(supported_for_options(&[
+            json!({"scheme": "exact", "network": "solana:abc"}),
+        ]));
+        let r = fetch(&cfg(), Request::get(m.url().join("/supported").unwrap()))
+            .await
+            .unwrap();
+        assert_eq!(json_of(&r)["kinds"][0]["network"], "solana:abc");
     }
 
     #[tokio::test]

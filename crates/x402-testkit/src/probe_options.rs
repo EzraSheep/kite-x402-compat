@@ -9,20 +9,18 @@
 //! The probe is only meaningful when the target uses the loopback mock
 //! facilitator. It sends synthetic payloads only; nothing is signed.
 
-use std::sync::atomic::{AtomicU64, Ordering};
-
 use serde_json::{json, Value};
 use x402_core::catalog::lookup;
 use x402_core::finding::Finding;
 use x402_core::matching::{
     find_matching, match_accepted, mutate, Expectation, MatchConfig, MatchResult, Mutation,
 };
-use x402_core::{decode_header, validate::validate_payment_required};
-use x402_http::{fetch, ClientConfig, FetchError, Method, Request, Url};
+use x402_http::{ClientConfig, FetchError, Method, Url};
 use x402_report::TestResult;
 
 use crate::mock_facilitator::{supported_for_options, Endpoint, MockFacilitator};
-use crate::payload::synthetic_header_with_nonce;
+use crate::probe_common::read_challenge;
+use crate::probe_common::{error_result, internal_error, send_synthetic, served, skip_from};
 
 /// IDs produced by this probe, in catalogue order.
 pub const OPTION_PROBE_CHECKS: [&str; 9] = [
@@ -32,12 +30,6 @@ pub const OPTION_PROBE_CHECKS: [&str; 9] = [
 
 /// More options than this are sampled (first, middle, last) instead of all tried.
 const MAX_OPTIONS_TRIED: usize = 6;
-
-static NONCE: AtomicU64 = AtomicU64::new(0x1000);
-
-fn next_nonce() -> u64 {
-    NONCE.fetch_add(1, Ordering::SeqCst)
-}
 
 /// Inputs of the probe.
 #[derive(Debug)]
@@ -71,30 +63,6 @@ pub fn skipped_results(reason: &str) -> Vec<TestResult> {
         .collect()
 }
 
-/// A result for an ID missing from the catalogue. The IDs used here are
-/// constants that a test checks, so this only exists to avoid a panic path.
-fn internal_error(id: &str) -> TestResult {
-    TestResult {
-        id: id.to_owned(),
-        name: "unknown check".to_owned(),
-        category: String::new(),
-        level: "normative".to_owned(),
-        status: x402_report::Status::Error,
-        message: format!("internal error: {id} is not in the catalogue"),
-        details: Vec::new(),
-        expected: None,
-        actual: None,
-        spec_ref: String::new(),
-    }
-}
-
-fn skip_from(results: &mut Vec<TestResult>, ids: &[&str], reason: &str) {
-    for id in ids {
-        results
-            .push(lookup(id).map_or_else(|| internal_error(id), |m| TestResult::skip(m, reason)));
-    }
-}
-
 #[derive(Debug)]
 struct Attempt {
     status: u16,
@@ -103,64 +71,18 @@ struct Attempt {
 
 impl Attempt {
     fn served(&self) -> bool {
-        (200..300).contains(&self.status)
+        served(self.status)
     }
 }
 
 async fn send(p: &OptionProbe<'_>, accepted: &Value) -> Result<Attempt, FetchError> {
     p.facilitator.reset_behavior();
     p.facilitator.clear_calls();
-    let header = synthetic_header_with_nonce(accepted, p.resource.as_str(), next_nonce());
-    let req =
-        Request::new(p.method.clone(), p.resource.clone()).header("payment-signature", &header);
-    let resp = fetch(&p.client, req).await?;
-    let calls = p
-        .facilitator
-        .payment_calls()
-        .iter()
-        .map(|c| c.endpoint)
-        .collect();
+    let sent = send_synthetic(&p.resource, &p.method, &p.client, p.facilitator, accepted).await?;
     Ok(Attempt {
-        status: resp.status,
-        facilitator_calls: calls,
+        status: sent.status,
+        facilitator_calls: sent.calls.iter().map(|c| c.endpoint).collect(),
     })
-}
-
-async fn read_options(p: &OptionProbe<'_>) -> Result<Vec<Value>, String> {
-    let resp = fetch(
-        &p.client,
-        Request::new(p.method.clone(), p.resource.clone()),
-    )
-    .await
-    .map_err(|e| e.to_string())?;
-    if resp.status != 402 {
-        return Err(format!(
-            "the unpaid request answered {} instead of 402 (see HTTP-001)",
-            resp.status
-        ));
-    }
-    let raw = resp
-        .header("payment-required")
-        .ok_or("no PAYMENT-REQUIRED header (see HTTP-002)")?;
-    let v = decode_header(raw).map_err(|e| format!("PAYMENT-REQUIRED is unreadable: {e}"))?;
-    if !validate_payment_required(&v)
-        .iter()
-        .all(|f| f.severity == x402_core::Severity::Warning)
-    {
-        return Err(
-            "the challenge does not validate (see the SCH checks); probing it would prove nothing"
-                .into(),
-        );
-    }
-    let options = v
-        .get("accepts")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    if options.is_empty() {
-        return Err("the challenge has no options".into());
-    }
-    Ok(options)
 }
 
 fn tried_indexes(n: usize) -> Vec<usize> {
@@ -180,13 +102,6 @@ fn result_from(id: &'static str, findings: &[Finding], pass: &str) -> TestResult
     }
 }
 
-fn error_result(id: &str, e: &FetchError) -> TestResult {
-    match lookup(id) {
-        Some(m) => TestResult::error(m, e.to_string()),
-        None => internal_error(id),
-    }
-}
-
 fn diff_summary(base: &Value, mutated: &Value, cfg: &MatchConfig) -> String {
     match match_accepted(base, mutated, cfg) {
         MatchResult::Match => "no difference".to_owned(),
@@ -200,7 +115,7 @@ fn diff_summary(base: &Value, mutated: &Value, cfg: &MatchConfig) -> String {
 
 /// Runs the probe.
 pub async fn probe_options(p: &OptionProbe<'_>) -> OptionProbeOutcome {
-    let options = match read_options(p).await {
+    let options = match read_challenge(&p.resource, &p.method, &p.client).await {
         Ok(o) => o,
         Err(msg) => {
             return OptionProbeOutcome {

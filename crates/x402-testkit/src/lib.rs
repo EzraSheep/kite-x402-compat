@@ -2,6 +2,7 @@
 
 pub mod mock_facilitator;
 pub mod payload;
+mod probe_common;
 pub mod probe_options;
 pub mod refserver;
 

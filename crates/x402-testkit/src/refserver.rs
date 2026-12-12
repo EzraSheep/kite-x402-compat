@@ -60,6 +60,10 @@ pub enum Fault {
     CallFacilitatorWhenUnpaid,
     /// Mark the 402 as publicly cacheable.
     PublicCache,
+    /// Refuse every payment with a 402, however valid.
+    RefuseAllPayments,
+    /// Refuse payments for the advertised option on this network, accept others.
+    RefuseNetwork(&'static str),
 }
 
 /// Browser-access configuration.
@@ -361,6 +365,9 @@ async fn handle(State(st): State<Arc<Shared>>, method: Method, headers: HeaderMa
             )
         }
     };
+    if st.has(&Fault::RefuseAllPayments) {
+        return challenge(&st, &headers, "payments are disabled", None);
+    }
     let Some(accepted) = payload.get("accepted") else {
         return plain(
             StatusCode::BAD_REQUEST,
@@ -373,6 +380,9 @@ async fn handle(State(st): State<Arc<Shared>>, method: Method, headers: HeaderMa
         return challenge(&st, &headers, "no matching payment requirements", None);
     };
     let own = st.cfg.options[idx].clone();
+    if st.cfg.faults.iter().any(|f| matches!(f, Fault::RefuseNetwork(n) if own.get("network").and_then(Value::as_str) == Some(*n))) {
+        return challenge(&st, &headers, "payments for this option are disabled", None);
+    }
     let requirements = if st.has(&Fault::ForwardClientRequirements) {
         accepted.clone()
     } else {
@@ -741,6 +751,22 @@ mod tests {
             sequence(&r),
             [Endpoint::Settle, Endpoint::Verify, Endpoint::Settle]
         );
+    }
+
+    #[tokio::test]
+    async fn refusal_faults_block_payment_for_everything_or_one_option() {
+        let r = faulty(Fault::RefuseAllPayments).await;
+        assert_eq!(pay(&r, &r.options[0]).await.status, 402);
+        assert!(r.fac.payment_calls().is_empty());
+
+        let mut second = opt(None);
+        second["network"] = json!("eip155:2366");
+        let r = rig(vec![opt(None), second.clone()], |c| {
+            c.with_fault(Fault::RefuseNetwork("eip155:2366"))
+        })
+        .await;
+        assert!(served(&pay(&r, &r.options[0]).await));
+        assert_eq!(pay(&r, &second).await.status, 402);
     }
 
     #[tokio::test]

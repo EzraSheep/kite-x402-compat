@@ -637,6 +637,7 @@ dependencies = [
  "kite-x402-compat-core",
  "kite-x402-compat-http",
  "kite-x402-compat-report",
+ "serde",
  "serde_json",
  "tokio",
 ]

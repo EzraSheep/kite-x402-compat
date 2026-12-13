@@ -6,6 +6,7 @@ mod probe_common;
 pub mod probe_lifecycle;
 pub mod probe_options;
 pub mod refserver;
+pub mod selftest;
 
 pub use mock_facilitator::{supported_for_options, Behavior, Call, Endpoint, MockFacilitator};
 pub use payload::{
@@ -16,3 +17,4 @@ pub use probe_lifecycle::{
 };
 pub use probe_options::{probe_options, OptionProbe, OptionProbeOutcome, OPTION_PROBE_CHECKS};
 pub use refserver::{CorsMode, Fault, RefConfig, RefServer, PAID_MARKER};
+pub use selftest::{run_self_test, CaseResult};

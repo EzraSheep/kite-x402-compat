@@ -3,20 +3,24 @@
 //! Exit codes: 0 all good, 1 a check failed (or warned with `--strict`),
 //! 2 usage or input error, 3 the tool itself could not complete checks.
 
+mod args;
 mod output;
+mod probe;
+mod selftest_cmd;
 
 use std::io::Read;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use x402_http::cors;
 use x402_http::inspect::{self, Kind};
-use x402_http::{ClientConfig, Method, ResourceOptions, Url};
+use x402_http::{Method, ResourceOptions, Url};
 use x402_report::{exit_code, ReportBuilder};
 
-use output::{emit, Format};
+use args::{NetArgs, OutputArgs};
+use output::emit;
 
 /// Black-box compatibility test kit for x402 V2 services, with a Kite profile.
 #[derive(Debug, Parser)]
@@ -30,43 +34,15 @@ struct Cli {
 enum Command {
     /// Check a resource server with one unpaid request (nothing is signed or paid).
     Resource(ResourceArgs),
+    /// Actively probe a server you run locally: option matching and the payment
+    /// lifecycle, against a mock facilitator (synthetic payments only).
+    Probe(probe::ProbeArgs),
+    /// Prove the active checks can fail: run them against built-to-fail servers.
+    SelfTest(selftest_cmd::SelfTestArgs),
     /// Check a facilitator by calling GET <URL>/supported (read-only).
     Facilitator(FacilitatorArgs),
     /// Check a saved header value or JSON object offline (no network).
     Inspect(InspectArgs),
-}
-
-#[derive(Debug, Args)]
-struct OutputArgs {
-    /// Report format.
-    #[arg(long, value_enum, default_value_t = Format::Text)]
-    format: Format,
-    /// Write the report to this file instead of stdout.
-    #[arg(long, value_name = "FILE")]
-    output: Option<PathBuf>,
-    /// Treat warnings as failures (exit 1).
-    #[arg(long)]
-    strict: bool,
-}
-
-#[derive(Debug, Args)]
-struct NetArgs {
-    /// Per-request timeout in seconds.
-    #[arg(long, default_value_t = 10, value_parser = clap::value_parser!(u64).range(1..=120))]
-    timeout: u64,
-    /// Allow loopback / private / link-local targets (local development only).
-    #[arg(long)]
-    allow_local: bool,
-}
-
-impl NetArgs {
-    fn client(&self) -> ClientConfig {
-        ClientConfig {
-            allow_local: self.allow_local,
-            timeout: Duration::from_secs(self.timeout),
-            ..ClientConfig::default()
-        }
-    }
 }
 
 #[derive(Debug, Args)]
@@ -200,6 +176,16 @@ async fn run(cli: Cli) -> Result<i32, String> {
             emit(&report, a.out.format, a.out.output.as_deref())?;
             Ok(exit_code(&report, a.out.strict))
         }
+        Command::Probe(a) => {
+            let run = probe::run(&a, started).await?;
+            emit(&run.report, a.out.format, a.out.output.as_deref())?;
+            if run.nothing_ran {
+                eprintln!("error: no active check could run; see the SKIP reasons above");
+                return Ok(3);
+            }
+            Ok(exit_code(&run.report, a.out.strict))
+        }
+        Command::SelfTest(a) => selftest_cmd::run(&a).await,
         Command::Facilitator(a) => {
             let url = Url::parse(&a.url).map_err(|e| format!("invalid URL {:?}: {e}", a.url))?;
             x402_http::guard::validate_url(&url).map_err(|e| e.to_string())?;

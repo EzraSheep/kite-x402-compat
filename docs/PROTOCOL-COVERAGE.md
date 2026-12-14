@@ -42,28 +42,28 @@ target; `offline` means it only runs on a saved object through
 | OPT-001 | No exact duplicate options in `accepts` | none (spec silent) | recommended | None found | implemented |
 | OPT-002 | No ambiguous options (same scheme/network/asset/payTo, different amount) | none (reference picks first match) | recommended | None found | implemented |
 | OPT-003 | `extra.paymentFlow` value is a known flow | spec 6.1 | recommended | Partial (P7) | implemented |
-| OPT-010 | Every advertised option, echoed exactly, is accepted (first, middle, last) | spec 2, 5.2.2 | normative | Partial (R11) | planned |
-| OPT-011 | `accepted` with unknown network is rejected | spec 5.2.2 | normative | Partial (R11b) | planned |
-| OPT-012 | `accepted` with unknown asset is rejected | spec 5.2.2 | normative | Partial (R11b) | planned |
-| OPT-013 | `accepted` with a different scheme is rejected | spec 5.2.2 | normative | None found | planned |
-| OPT-014 | `accepted` with a different amount is rejected | spec 5.2.2 | normative | Partial (R11a) | planned |
-| OPT-015 | `accepted` with a different `payTo` is rejected | spec 5.2.2 | normative | Partial (R11b) | planned |
-| OPT-016 | `accepted` with a different `maxTimeoutSeconds` is rejected | reference `findMatchingRequirements` | reference | None found | planned |
-| OPT-017 | `accepted` with a changed server-declared `extra` value is rejected | reference `findMatchingRequirements` | reference | None found | planned |
-| OPT-018 | `accepted` with an additional `extra` key is accepted | reference `paymentRequirementsMatchAccepted` | reference | None found | planned |
+| OPT-010 | Every advertised option, echoed exactly, is accepted (first, middle, last) | spec 2, 5.2.2 | normative | Partial (R11) | implemented |
+| OPT-011 | `accepted` with unknown network is rejected | spec 5.2.2 | normative | Partial (R11b) | implemented |
+| OPT-012 | `accepted` with unknown asset is rejected | spec 5.2.2 | normative | Partial (R11b) | implemented |
+| OPT-013 | `accepted` with a different scheme is rejected | spec 5.2.2 | normative | None found | implemented |
+| OPT-014 | `accepted` with a different amount is rejected | spec 5.2.2 | normative | Partial (R11a) | implemented |
+| OPT-015 | `accepted` with a different `payTo` is rejected | spec 5.2.2 | normative | Partial (R11b) | implemented |
+| OPT-016 | `accepted` with a different `maxTimeoutSeconds` is rejected | reference `findMatchingRequirements` | reference | None found | implemented |
+| OPT-017 | `accepted` with a changed server-declared `extra` value is rejected | reference `findMatchingRequirements` | reference | None found | implemented |
+| OPT-018 | `accepted` with an additional `extra` key is accepted | reference `paymentRequirementsMatchAccepted` | reference | None found | implemented |
 | FAC-001 | `GET /supported` answers 200 with a JSON object | spec 7.3 | normative | Same (S0) | implemented |
 | FAC-002 | `kinds`, `extensions`, `signers` present with correct types | spec 7.3.1 | normative | Same (S1) | implemented |
 | FAC-003 | Every kind has version, scheme, CAIP-2 network | spec 7.3.1 | normative | Same (S1, S2) | implemented |
 | FAC-004 | `signers` maps CAIP-2 patterns to string arrays | spec 7.3 | normative | Partial (S4) | implemented |
 | FAC-005 | At least one V2 kind is advertised | spec 7.3 | recommended | Partial (S1) | implemented |
-| PAY-001 | Unpaid request never reaches the facilitator | none | recommended | None found | planned |
-| PAY-002 | A valid payment is served | spec 2 | normative | Same (R1) | planned |
-| PAY-003 | Facilitator call order matches the resolved payment flow | spec 6.1 | normative | Partial (R19, library only) | planned |
-| PAY-004 | Failure of the pre-resource check blocks the resource | spec 6.1 invariant | normative | Partial (R3-R9) | planned |
-| PAY-005 | Failed post-resource settle is not served as success | http.md Error Handling | normative | Partial (R15) | planned |
-| PAY-006 | Facilitator 5xx / invalid JSON / hang blocks the resource (fail closed) | none | recommended | Partial (R3-R9) | planned |
-| PAY-007 | `PAYMENT-RESPONSE` on success is a valid `SettlementResponse` | spec 5.3 | normative | None found | offline |
-| PAY-008 | Server verifies against its own advertised requirements | spec 5.2.2, 7.1 | normative | Partial (R11a, F10) | planned |
+| PAY-001 | Unpaid request never reaches the facilitator | none | recommended | None found | implemented |
+| PAY-002 | A valid payment is served | spec 2 | normative | Same (R1) | implemented |
+| PAY-003 | Facilitator call order matches the resolved payment flow | spec 6.1 | normative | Partial (R19, library only) | implemented |
+| PAY-004 | Failure of the pre-resource check blocks the resource | spec 6.1 invariant | normative | Partial (R3-R9) | implemented |
+| PAY-005 | Failed post-resource settle is not served as success | http.md Error Handling | normative | Partial (R15) | implemented |
+| PAY-006 | Facilitator 5xx / invalid JSON / hang blocks the resource (fail closed) | none | recommended | Partial (R3-R9) | implemented |
+| PAY-007 | `PAYMENT-RESPONSE` on success is a valid `SettlementResponse` | spec 5.3 | normative | None found | implemented |
+| PAY-008 | Server verifies against its own advertised requirements | spec 5.2.2, 7.1 | normative | Partial (R11a, F10) | implemented |
 | CORS-001 | 402 carries `Access-Control-Allow-Origin` for the caller | http.md Browser clients | recommended | None found | implemented |
 | CORS-002 | `Access-Control-Expose-Headers` names both response headers | http.md Browser clients | recommended | None found | implemented |
 | CORS-003 | Preflight is answered without payment | http.md Browser clients | recommended | None found | implemented |
@@ -92,8 +92,16 @@ MCP and A2A. This project links to that tool instead of copying its checks.
 
 - The facilitator inspector calls only `GET /supported`; `POST /verify` and
   `POST /settle` of a real facilitator are not exercised (they need signed payloads).
-- Active probes (`OPT-01x`, `PAY-*`) only run against a server that has been
-  configured to use the tool's loopback mock facilitator.
+- Active probes (`OPT-010..018`, `PAY-*`, command `probe`) only run against a
+  server configured to use the tool's loopback mock facilitator (`--start` sets
+  `X402_FACILITATOR_URL` / `FACILITATOR_URL` for a command it launches). From
+  outside the probes see the HTTP answer and the facilitator calls, not whether
+  the resource handler ran.
+- `self-test` shows that every active check fails on a server built to fail it;
+  the reference server uses the same matching rule as the oracle, so its
+  controls show consistency with that rule, not that the rule fits every server.
+- `PAY-007`: a missing `PAYMENT-RESPONSE` on success only warns (the transport
+  spec describes the header without a MUST); an invalid one fails.
 - `escrow` is exercised only as "two settles around the resource"; the
   mechanism-specific `step` distinction is not modelled.
 - CORS checks are opt-in (`--cors`) because the spec lets a server refuse browser

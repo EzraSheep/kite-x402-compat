@@ -1,0 +1,26 @@
+# Kite AI testnet profile for kite-x402-compat.
+#
+# PROVENANCE: the values come from gokite-ai/kite-x402-services (README "Kite
+# network reference" and services/open-meteo-weather/src/kite.ts, revision
+# 893a275); kite-x402-axum and kite-x402-hono mirror them field for field. That
+# GitHub organisation was not confirmed to be Kite's official one and nothing here
+# was verified on chain. `--check-rpc` can confirm the chain id and that the asset
+# address has contract code; it cannot confirm decimals or the EIP-712 domain.
+
+name = "kite-testnet"
+description = "Kite AI testnet, pieUSD test stablecoin (18 decimals)"
+provenance = "gokite-ai/kite-x402-services@893a275 (README Kite network reference, kite.ts); mirrored by kite-x402-axum@32b0963 and kite-x402-hono@5e2adeb"
+verified_on_chain = false
+facilitator_url = "https://facilitator.pieverse.io/v2"
+
+[[networks]]
+id = "eip155:2368"
+schemes = ["exact"]
+rpc_url = "https://rpc-testnet.gokite.ai"
+
+[networks.asset]
+address = "0x38129cf4CE5E183eFF248F42A7D345Bb1B47621A"
+symbol = "pieUSD"
+decimals = 18
+eip712_name = "pieUSD"
+eip712_version = "1"

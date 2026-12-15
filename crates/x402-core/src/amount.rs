@@ -88,6 +88,28 @@ impl AtomicAmount {
         &self.0
     }
 
+    /// The amount as a plain decimal in whole tokens for an asset with
+    /// `decimals` fractional digits (`"1000"` at 6 decimals is `"0.001"`).
+    /// Integer string arithmetic; trailing fractional zeros are dropped.
+    pub fn to_decimal(&self, decimals: u32) -> String {
+        let n = decimals as usize;
+        if n == 0 {
+            return self.0.clone();
+        }
+        let padded = if self.0.len() <= n {
+            format!("{}{}", "0".repeat(n + 1 - self.0.len()), self.0)
+        } else {
+            self.0.clone()
+        };
+        let (int, frac) = padded.split_at(padded.len() - n);
+        let frac = frac.trim_end_matches('0');
+        if frac.is_empty() {
+            int.to_owned()
+        } else {
+            format!("{int}.{frac}")
+        }
+    }
+
     /// Whether the amount is zero.
     pub fn is_zero(&self) -> bool {
         self.0 == "0"
@@ -227,6 +249,27 @@ mod tests {
             AtomicAmount::from_decimal("1.5", 0),
             Err(AmountError::TooManyDecimals(0))
         );
+    }
+
+    #[test]
+    fn to_decimal_is_the_inverse_of_from_decimal() {
+        for (atomic, decimals, want) in [
+            ("1000", 6, "0.001"),
+            ("1000000", 6, "1"),
+            ("1500000", 6, "1.5"),
+            ("123456789", 6, "123.456789"),
+            ("1", 18, "0.000000000000000001"),
+            ("1000000000000000", 18, "0.001"),
+            ("0", 6, "0"),
+            ("42", 0, "42"),
+            ("5", 1, "0.5"),
+        ] {
+            assert_eq!(a(atomic).to_decimal(decimals), want, "{atomic}/{decimals}");
+        }
+        for (price, decimals) in [("0.001", 6), ("12.5", 18), ("1", 6), ("0.000001", 6)] {
+            let atomic = AtomicAmount::from_decimal(price, decimals).unwrap();
+            assert_eq!(atomic.to_decimal(decimals), price, "{price}");
+        }
     }
 
     #[test]

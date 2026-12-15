@@ -1,0 +1,26 @@
+# Kite AI mainnet profile for kite-x402-compat.
+#
+# PROVENANCE: the values come from gokite-ai/kite-x402-services (README "Kite
+# network reference" and services/open-meteo-weather/src/kite.ts, revision
+# 893a275); kite-x402-axum and kite-x402-hono mirror them field for field. That
+# GitHub organisation was not confirmed to be Kite's official one and nothing here
+# was verified on chain. `--check-rpc` can confirm the chain id and that the asset
+# address has contract code; it cannot confirm decimals or the EIP-712 domain.
+
+name = "kite-mainnet"
+description = "Kite AI mainnet, Bridged USDC / USDC.e (6 decimals)"
+provenance = "gokite-ai/kite-x402-services@893a275 (README Kite network reference, kite.ts); mirrored by kite-x402-axum@32b0963 and kite-x402-hono@5e2adeb"
+verified_on_chain = false
+facilitator_url = "https://facilitator.pieverse.io/v2"
+
+[[networks]]
+id = "eip155:2366"
+schemes = ["exact"]
+rpc_url = "https://rpc.gokite.ai"
+
+[networks.asset]
+address = "0x7aB6f3ed87C42eF0aDb67Ed95090f8bF5240149e"
+symbol = "USDC.e"
+decimals = 6
+eip712_name = "Bridged USDC (Kite AI)"
+eip712_version = "2"

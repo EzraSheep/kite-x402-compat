@@ -11,6 +11,7 @@ pub mod codec;
 pub mod finding;
 pub mod matching;
 pub mod options;
+pub mod profile;
 pub mod types;
 pub mod validate;
 
@@ -18,4 +19,5 @@ pub use amount::{AmountError, AtomicAmount};
 pub use catalog::{CheckMeta, Level, CATALOG};
 pub use codec::{decode_header, decode_header_limited, encode_header, HeaderError};
 pub use finding::{Finding, Outcome, Severity};
+pub use profile::{NetworkProfile, Profile, ProfileError};
 pub use types::*;

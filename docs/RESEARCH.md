@@ -9,6 +9,7 @@ actually read; anything not read is listed under "Not reviewed".
 | atsp-protocol/x402-conformance | `46f52f8b412ba7992d934fd9a30b0a43f974907c` | 2026-11-04 |
 | tianzeshi-study/kite-x402-axum | `32b096377b9418b2cfb2f0ec45f5e5bff1bbbe2b` | 2026-11-18 |
 | BrKDDD/kite-x402-hono | `5e2adeb97ffb0d3a2d5b1c3f70f84831a316fff4` | 2026-11-16 |
+| gokite-ai/kite-x402-services (Kite constants only) | `893a27509648b660bbba626b0da59619a94f04ab` | 2026-09-11 |
 
 ## 1. What the x402 V2 specification fixes (and what it leaves open)
 
@@ -87,21 +88,34 @@ reviewed**; nothing here claims anything about their coverage.
 
 ## 3. Kite ecosystem facts used by the Kite profile
 
-Two community reference projects agree with each other, neither is official
-Kite documentation, and nothing was verified on chain:
+The values trace back to `gokite-ai/kite-x402-services` (revision
+`893a27509648b660bbba626b0da59619a94f04ab`, 2026-09-11): its README section
+"Kite network reference" and `services/open-meteo-weather/src/kite.ts`. The
+`kite-x402-hono` source says its constants "follow gokite-ai/kite-x402-services",
+and `kite-x402-axum` says its `kite.rs` mirrors `kite.ts` / `kite.go`. All three
+agree field for field.
 
 | | Mainnet | Testnet |
 | --- | --- | --- |
 | Network (CAIP-2) | `eip155:2366` | `eip155:2368` |
-| Asset (as configured by both projects) | Bridged USDC `0x7aB6f3ed87C42eF0aDb67Ed95090f8bF5240149e` | pieUSD `0x38129cf4CE5E183eFF248F42A7D345Bb1B47621A` |
+| RPC | `https://rpc.gokite.ai` | `https://rpc-testnet.gokite.ai` |
+| Asset | Bridged USDC (USDC.e) `0x7aB6f3ed87C42eF0aDb67Ed95090f8bF5240149e` | pieUSD `0x38129cf4CE5E183eFF248F42A7D345Bb1B47621A` |
 | Decimals | 6 | **18** |
 | EIP-712 domain name / version | `Bridged USDC (Kite AI)` / `2` | `pieUSD` / `1` |
+| Facilitator | `https://facilitator.pieverse.io/v2` | same |
 
-Sources: `kite-x402-axum` `kite-x402-axum/src/kite.rs` and `kite-x402-hono`
-`src/networks.ts`. The facilitator both projects default to is
-`https://facilitator.pieverse.io/v2`. The profile file therefore carries a
-`source` field and `verified_on_chain = false`; the tool can optionally check
-chain id and contract code over JSON-RPC (read-only).
+What is and is not established:
+
+- Established: the three sources agree, and the README names two traps this tool
+  turns into checks: the facilitator base URL must keep `/v2` (otherwise 404s
+  surface as "settlement failed"), and the EIP-712 name/version must match the
+  token exactly or every signature is rejected.
+- Not established: that the `gokite-ai` GitHub organisation is Kite's official
+  one (its name matches the `gokite.ai` RPC domain, nothing more was checked), and
+  nothing was verified on chain. The profile files therefore say
+  `verified_on_chain = false`. `--check-rpc` can confirm the chain id and that the
+  asset address has contract code (read-only); it cannot confirm decimals or the
+  EIP-712 domain.
 
 The 6 vs 18 decimal difference is why the Kite profile includes an amount
 plausibility check: a price written for 6 decimals is dust on an 18-decimal

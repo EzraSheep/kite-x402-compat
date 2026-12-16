@@ -9,6 +9,7 @@ pub mod caip2;
 pub mod catalog;
 pub mod codec;
 pub mod finding;
+pub mod kite;
 pub mod matching;
 pub mod options;
 pub mod profile;

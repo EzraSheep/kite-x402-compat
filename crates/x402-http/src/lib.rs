@@ -5,6 +5,7 @@ pub mod cors;
 pub mod facilitator;
 pub mod guard;
 pub mod inspect;
+pub mod kite;
 mod payment_required;
 pub mod resource;
 

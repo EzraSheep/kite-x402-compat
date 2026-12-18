@@ -6,6 +6,7 @@
 mod args;
 mod output;
 mod probe;
+mod profile_cmd;
 mod selftest_cmd;
 
 use std::io::Read;
@@ -14,12 +15,12 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use x402_http::cors;
 use x402_http::inspect::{self, Kind};
+use x402_http::{cors, kite};
 use x402_http::{Method, ResourceOptions, Url};
 use x402_report::{exit_code, ReportBuilder};
 
-use args::{NetArgs, OutputArgs};
+use args::{NetArgs, OutputArgs, ProfileArgs};
 use output::emit;
 
 /// Black-box compatibility test kit for x402 V2 services, with a Kite profile.
@@ -47,11 +48,14 @@ enum Command {
 
 #[derive(Debug, Args)]
 struct FacilitatorArgs {
-    /// Base URL of the facilitator, the prefix that serves /supported
-    /// (for example https://host/v2).
-    url: String,
+    /// Base URL of the facilitator, the prefix that serves /supported (for
+    /// example https://host/v2). Optional with --profile: the profile's
+    /// facilitator_url is used.
+    url: Option<String>,
     #[command(flatten)]
     net: NetArgs,
+    #[command(flatten)]
+    profile: ProfileArgs,
     #[command(flatten)]
     out: OutputArgs,
 }
@@ -76,6 +80,8 @@ struct ResourceArgs {
     /// it too (repeatable, e.g. --preflight-header access-control-expose-headers).
     #[arg(long = "preflight-header", value_name = "NAME", requires = "cors")]
     preflight_headers: Vec<String>,
+    #[command(flatten)]
+    profile: ProfileArgs,
     #[command(flatten)]
     out: OutputArgs,
 }
@@ -156,8 +162,12 @@ async fn run(cli: Cli) -> Result<i32, String> {
             } else {
                 None
             };
+            let loaded = profile_cmd::prepare(&a.profile)?;
             let inspection = x402_http::inspect_resource(&url, &opts).await;
             let mut b = ReportBuilder::new("resource", url.as_str());
+            if let Some(l) = &loaded {
+                b = b.profile(l.profile.name.clone());
+            }
             b.extend(inspection.results);
             match origin {
                 Some(origin) => {
@@ -170,6 +180,23 @@ async fn run(cli: Cli) -> Result<i32, String> {
                 }
                 None => b.extend(cors::skipped_results(
                     "--cors not given (browser checks are opt-in)",
+                )),
+            }
+            match &loaded {
+                Some(l) => {
+                    b.push(kite::profile_loaded_result(&l.profile));
+                    b.extend(kite::resource_results(
+                        &l.profile,
+                        inspection.payment_required.as_ref(),
+                    ));
+                    b.extend(profile_cmd::rpc_section(l, &opts.client).await);
+                }
+                None => b.extend(kite::skipped_results(
+                    &[
+                        "KITE-001", "KITE-002", "KITE-003", "KITE-004", "KITE-005", "KITE-006",
+                        "KITE-008", "KITE-009",
+                    ],
+                    "--profile not given",
                 )),
             }
             let report = b.finish(started.elapsed().as_millis() as u64);
@@ -187,11 +214,45 @@ async fn run(cli: Cli) -> Result<i32, String> {
         }
         Command::SelfTest(a) => selftest_cmd::run(&a).await,
         Command::Facilitator(a) => {
-            let url = Url::parse(&a.url).map_err(|e| format!("invalid URL {:?}: {e}", a.url))?;
+            let loaded = profile_cmd::prepare(&a.profile)?;
+            let raw = match (&a.url, &loaded) {
+                (Some(u), _) => u.clone(),
+                (None, Some(l)) => l.profile.facilitator_url.clone().ok_or_else(|| {
+                    format!(
+                        "profile {} has no facilitator_url; pass the facilitator URL",
+                        l.profile.name
+                    )
+                })?,
+                (None, None) => {
+                    return Err(
+                        "a facilitator URL is required (or --profile with a facilitator_url)"
+                            .to_owned(),
+                    );
+                }
+            };
+            let url = Url::parse(&raw).map_err(|e| format!("invalid URL {raw:?}: {e}"))?;
             x402_http::guard::validate_url(&url).map_err(|e| e.to_string())?;
-            let inspection = x402_http::inspect_facilitator(&url, &a.net.client()).await;
+            let client = a.net.client();
+            let inspection = x402_http::inspect_facilitator(&url, &client).await;
             let mut b = ReportBuilder::new("facilitator", url.as_str());
+            if let Some(l) = &loaded {
+                b = b.profile(l.profile.name.clone());
+            }
             b.extend(inspection.results);
+            match &loaded {
+                Some(l) => {
+                    b.push(kite::profile_loaded_result(&l.profile));
+                    b.extend(kite::facilitator_results(
+                        &l.profile,
+                        inspection.supported.as_ref(),
+                    ));
+                    b.extend(profile_cmd::rpc_section(l, &client).await);
+                }
+                None => b.extend(kite::skipped_results(
+                    &["KITE-001", "KITE-007", "KITE-008", "KITE-009"],
+                    "--profile not given",
+                )),
+            }
             let report = b.finish(started.elapsed().as_millis() as u64);
             emit(&report, a.out.format, a.out.output.as_deref())?;
             Ok(exit_code(&report, a.out.strict))

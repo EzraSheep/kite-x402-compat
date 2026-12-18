@@ -71,15 +71,15 @@ target; `offline` means it only runs on a saved object through
 | CORS-005 | Preflight sends a non-trivial `Access-Control-Max-Age` | http.md Browser clients | recommended | None found | implemented |
 | CORS-006 | `Vary: Origin` when the origin is reflected | http.md Browser clients | recommended | None found | implemented |
 | CACHE-001 | The 402 is not marked shared-cacheable | http.md Browser clients | recommended | None found (R17 is the paid 200) | implemented |
-| KITE-001 | Profile file loads and is internally valid | n/a | profile | None found | planned |
-| KITE-002 | An advertised option targets a profile network | n/a | profile | None found | planned |
-| KITE-003 | Asset equals the profile's asset for that network | n/a | profile | None found | planned |
-| KITE-004 | Scheme is one the profile expects | n/a | profile | None found | planned |
-| KITE-005 | `extra.name` / `extra.version` equal the profile's EIP-712 domain | n/a | profile | None found | planned |
-| KITE-006 | Amount is plausible for the asset's decimals | n/a | recommended | None found | planned |
-| KITE-007 | Facilitator advertises the profile's version/scheme/network | spec 7.3 | profile | None found | planned |
-| KITE-008 | RPC `eth_chainId` equals the profile network (opt-in) | n/a | profile | None found | planned |
-| KITE-009 | Asset address has contract code on the RPC (opt-in) | n/a | profile | None found | planned |
+| KITE-001 | Profile file loads and is internally valid | n/a | profile | None found | implemented |
+| KITE-002 | An advertised option targets a profile network | n/a | profile | None found | implemented |
+| KITE-003 | Asset equals the profile's asset for that network | n/a | profile | None found | implemented |
+| KITE-004 | Scheme is one the profile expects | n/a | profile | None found | implemented |
+| KITE-005 | `extra.name` / `extra.version` equal the profile's EIP-712 domain | n/a | profile | None found | implemented |
+| KITE-006 | Amount is plausible for the asset's decimals | n/a | recommended | None found | implemented |
+| KITE-007 | Facilitator advertises the profile's version/scheme/network | spec 7.3 | profile | None found | implemented |
+| KITE-008 | RPC `eth_chainId` equals the profile network (opt-in) | n/a | profile | None found | implemented |
+| KITE-009 | Asset address has contract code on the RPC (opt-in) | n/a | profile | None found | implemented |
 
 ## Deliberately not covered (use x402-conformance)
 
@@ -107,5 +107,10 @@ MCP and A2A. This project links to that tool instead of copying its checks.
 - CORS checks are opt-in (`--cors`) because the spec lets a server refuse browser
   origins; v1 header spellings (`X-PAYMENT`, `X-PAYMENT-RESPONSE`) are not checked;
   the 60 s `Max-Age` threshold is this tool's reading of "non-trivial".
+- The Kite profile values come from `gokite-ai/kite-x402-services` (mirrored by two
+  community projects) and are not verified on chain; `--check-rpc` confirms only the
+  chain id and that the asset address has contract code, not decimals or the
+  EIP-712 domain. Whether the `gokite-ai` organisation is Kite's official one was not
+  confirmed (docs/RESEARCH.md section 3).
 - Scheme-declared dynamic `extra` fields cannot be discovered black-box; the
   profile can list them (`dynamic_extra_fields`).

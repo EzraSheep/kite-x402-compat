@@ -40,3 +40,19 @@ impl NetArgs {
         }
     }
 }
+
+/// Profile flags shared by `resource` and `facilitator`.
+#[derive(Debug, Args)]
+pub struct ProfileArgs {
+    /// Check against a deployment profile: a built-in name (kite-testnet,
+    /// kite-mainnet) or the path of a TOML profile file.
+    #[arg(long, value_name = "NAME|FILE")]
+    pub profile: Option<String>,
+    /// Also ask the profile's JSON-RPC endpoint for the chain id and the asset's
+    /// contract code (read-only: eth_chainId and eth_getCode).
+    #[arg(long, requires = "profile")]
+    pub check_rpc: bool,
+    /// Replace a network's RPC URL for --check-rpc, as NETWORK=URL (repeatable).
+    #[arg(long = "rpc-url", value_name = "NETWORK=URL", requires = "check_rpc")]
+    pub rpc_urls: Vec<String>,
+}

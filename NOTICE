@@ -1,0 +1,23 @@
+kite-x402-compat
+Copyright 2026 the kite-x402-compat authors. Licensed under the Apache License, Version 2.0.
+
+This project builds on, and is grateful to, the following Apache-2.0 licensed work.
+No source code of these projects is copied; what is used is listed here.
+
+x402 protocol (https://github.com/x402-foundation/x402, rev 911709c, Apache-2.0)
+  - The four base64 header values in fixtures/valid/*.spec-example.b64 are printed in
+    specs/transports-v2/http.md and are used verbatim as regression vectors.
+  - The protocol rules the checks implement come from specs/x402-specification-v2.md,
+    specs/transports-v2/http.md and specs/schemes/exact/scheme_exact_evm.md.
+  - The option-matching rule in x402_core::matching is a re-implementation of the BEHAVIOUR of
+    typescript/packages/core/src/server/x402ResourceServer.ts (findMatchingRequirements and
+    paymentRequirementsMatchAccepted). It is written independently in Rust.
+
+gokite-ai/kite-x402-services (https://github.com/gokite-ai/kite-x402-services, rev 893a275, Apache-2.0)
+  - The Kite network constants in profiles/*.toml (CAIP-2 ids, RPC URLs, asset addresses, decimals,
+    EIP-712 domain, facilitator URL) are data from its README "Kite network reference" and
+    services/open-meteo-weather/src/kite.ts. kite-x402-axum and kite-x402-hono mirror the same data.
+
+atsp-protocol/x402-conformance (https://github.com/atsp-protocol/x402-conformance, rev 46f52f8, Apache-2.0)
+  - Read for its docs/COVERAGE.md only, to decide what not to duplicate (docs/RESEARCH.md,
+    docs/PROTOCOL-COVERAGE.md). No code or test data is used.

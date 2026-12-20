@@ -10,12 +10,13 @@ implementation under test.
 crates/
   x402-core     wire types, header codec, CAIP-2, atomic amounts,
                 validators, option analysis, option matching oracle,
-                check catalogue.      No HTTP, no async, no CLI.
+                check catalogue, network profiles and the pure Kite
+                checks.               No HTTP, no async, no CLI.
   x402-report   Status / TestResult / Report, summary, JSON, text and
                 Markdown rendering, redaction, exit codes.
   x402-http     guarded HTTP client (timeouts, size caps, SSRF guard),
                 resource inspector, CORS checks, facilitator inspector,
-                Kite profile checks (incl. optional JSON-RPC).
+                Kite results and the opt-in read-only JSON-RPC checks.
   x402-testkit  scriptable mock facilitator, configurable reference resource
                 server with injectable faults, option-matching and lifecycle
                 probes, self-test matrix.

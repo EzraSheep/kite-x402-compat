@@ -1,0 +1,22 @@
+# Example: run kite-x402-compat against YOUR x402 server in YOUR repository's CI.
+#
+# NOT TESTED on a real runner. Adjust the install step and the start command.
+name: x402-compat
+on: [push, pull_request]
+jobs:
+  x402:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install --git <URL-OF-THIS-REPOSITORY> kite-x402-compat --locked
+      # --start launches your server with X402_FACILITATOR_URL pointing at the mock facilitator
+      - name: probe
+        run: |
+          kite-x402-compat probe http://127.0.0.1:3000/paid \
+            --yes-run-active-probes --allow-local \
+            --start "npm ci && npm start" --start-timeout 120 \
+            --format markdown --output report.md
+      - name: job summary
+        if: always()
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"

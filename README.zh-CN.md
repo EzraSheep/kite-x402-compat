@@ -69,8 +69,13 @@ kite-x402-compat facilitator --profile kite-testnet     # URL 默认取画像里
 
 - **没有对任何真实的 Kite 端点运行过。** RPC 检查（KITE-008/009）和 facilitator 检查只在本机回环替身上测过；
   **没有真实测试网支付**。
-- **Kite 画像的取值未在链上验证**（`verified_on_chain = false`）；也未确认 `gokite-ai` 组织是否为 Kite 官方。
+- **Kite 画像的取值未在链上验证**（`verified_on_chain = false`）；Kite 官方「Network Information」页确认了链 ID 与 RPC；Kite 自家（旧版）文档链接了 `gokite-ai` 组织，这是证据但不是证明。
   `--check-rpc` 只能确认链 ID 与资产地址上有合约代码，不能确认小数位或 EIP-712 域。
+- **测试网资产存在未解决的冲突。** 其他来源给出了另一个 x402 测试网代币（`0x0fF5393387ad2f9f691FD6Fd28e07E3969e27e63`，
+  "Test USDT"），与画像里的 pieUSD 不同。使用该代币的服务在内置画像下会 KITE-003 失败，请改用自定义画像文件。
+  详见 [`docs/RESEARCH.md`](docs/RESEARCH.md) 3.1 与 [`docs/LIVE-CHECKS.md`](docs/LIVE-CHECKS.md)。
+- **本工具只检查 x402 V2。** Kite 现行的 Passport 服务方指南描述的是 V1（`X-PAYMENT` 头、`maxAmountRequired`），
+  且结算链不含 Kite 链本身。V1 服务会被报告为「不支持的协议版本 1」，这是准确的，但不代表它有错。
 - 选项匹配规则取自**官方 TS 参考实现**的行为，规范本身没有规定；相关检查标为 `reference`，规范未规定处只给警告。
 - 对真实 facilitator 只调用 `GET /supported`；`/verify`、`/settle` 仅通过 mock 覆盖。
 - 主动探测无法得知资源处理函数是否被执行；未模拟 TCP 重置或被截断的响应体。

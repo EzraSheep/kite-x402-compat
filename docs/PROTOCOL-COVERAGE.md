@@ -110,7 +110,8 @@ MCP and A2A. This project links to that tool instead of copying its checks.
 - The Kite profile values come from `gokite-ai/kite-x402-services` (mirrored by two
   community projects) and are not verified on chain; `--check-rpc` confirms only the
   chain id and that the asset address has contract code, not decimals or the
-  EIP-712 domain. Whether the `gokite-ai` organisation is Kite's official one was not
-  confirmed (docs/RESEARCH.md section 3).
+  EIP-712 domain. The testnet asset is an open question (another token is named by an older Kite
+  guide, docs/RESEARCH.md 3.1), and the checks target x402 V2 while Kite's current
+  Passport guide documents V1.
 - Scheme-declared dynamic `extra` fields cannot be discovered black-box; the
   profile can list them (`dynamic_extra_fields`).

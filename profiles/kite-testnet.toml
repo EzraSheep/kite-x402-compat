@@ -3,9 +3,14 @@
 # PROVENANCE: the values come from gokite-ai/kite-x402-services (README "Kite
 # network reference" and services/open-meteo-weather/src/kite.ts, revision
 # 893a275); kite-x402-axum and kite-x402-hono mirror them field for field. That
-# GitHub organisation was not confirmed to be Kite's official one and nothing here
-# was verified on chain. `--check-rpc` can confirm the chain id and that the asset
+# GitHub organisation is linked from Kite's own (older) docs, which is evidence but not proof that it is
+# Kite's, and nothing here was verified on chain. `--check-rpc` can confirm the chain id and that the asset
 # address has contract code; it cannot confirm decimals or the EIP-712 domain.
+#
+# OPEN QUESTION (see docs/RESEARCH.md 3.1): an older snapshot of Kite's own service provider guide lists a
+# different x402 testnet token, 0x0fF5393387ad2f9f691FD6Fd28e07E3969e27e63 ("Test USDT"). If your service
+# uses it, KITE-003 will FAIL against this profile; copy this file, change [networks.asset], and pass it
+# with --profile <file>. docs/LIVE-CHECKS.md shows how to ask the chain which token is which.
 
 name = "kite-testnet"
 description = "Kite AI testnet, pieUSD test stablecoin (18 decimals)"

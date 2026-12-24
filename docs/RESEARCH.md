@@ -110,12 +110,49 @@ What is and is not established:
   turns into checks: the facilitator base URL must keep `/v2` (otherwise 404s
   surface as "settlement failed"), and the EIP-712 name/version must match the
   token exactly or every signature is rejected.
-- Not established: that the `gokite-ai` GitHub organisation is Kite's official
-  one (its name matches the `gokite.ai` RPC domain, nothing more was checked), and
-  nothing was verified on chain. The profile files therefore say
+- Not established: that the `gokite-ai` GitHub organisation is Kite's own (see 3.1
+  for the evidence), and anything on chain. The profile files therefore say
   `verified_on_chain = false`. `--check-rpc` can confirm the chain id and that the
   asset address has contract code (read-only); it cannot confirm decimals or the
   EIP-712 domain.
+
+### 3.1 What Kite's own documentation says (read 2026-11-22)
+
+Read in full: `https://docs.gokite.ai/passport/seller` (the Passport "Service Provider Guide").
+Seen only as search-result text, not fetched: `docs.gokite.ai/kite-chain/1-getting-started/network-information`
+and `.../3-developing/setup-environment`, an older snapshot of the service provider guide, the PyPI page
+of `kite-x402-wrapper`, and a third-party aggregator file (`api-evangelist/kite`, `sandbox/kite-sandbox.yml`,
+generated 2026-07-19, which says it quotes the Kite docs verbatim). Not read at all: the official
+`kite-chain/9-gasless-integration` page.
+
+Confirmed by Kite's Network Information page: testnet chain id `2368`, RPC `https://rpc-testnet.gokite.ai/`;
+mainnet chain id `2366`, RPC `https://rpc.gokite.ai/`. These match the profiles.
+
+Corroborated, second hand (aggregator quoting the docs): mainnet USDC.e `0x7aB6f3ed...149e`, name
+`Bridged USDC (Kite AI)`, 6 decimals, EIP-712 name `Bridged USDC (Kite AI)`, version `2`. Matches the profile.
+
+Evidence that `gokite-ai` is Kite's own GitHub organisation: an older snapshot of the service provider
+guide links `https://github.com/gokite-ai/x402` as Kite's reference facilitator implementation. Evidence,
+not proof.
+
+**Open conflict, testnet asset.** `kite-x402-services`, `kite-x402-axum`, `kite-x402-hono` and the README of
+the PyPI package `kite-x402-wrapper` say the x402 testnet token is pieUSD `0x38129cf4...621A` (18 decimals).
+The older snapshot of Kite's own guide (as quoted by the aggregator) lists a different "x402 test payment
+token" for `kite-testnet`, `0x0fF5393387ad2f9f691FD6Fd28e07E3969e27e63` ("Test USDT"). Nothing read here
+says which one a given service should use, or that one replaced the other. It cannot be settled without
+asking the chain (`docs/LIVE-CHECKS.md` has the calls). Until then `profiles/kite-testnet.toml` follows the
+x402 service repository, and a service on the other token will FAIL KITE-003: use a custom profile file.
+
+**Scope facts that change what "Kite compatible" can mean:**
+
+- The current Passport guide documents **x402 V1** (`x402Version: 1`, `network: "base"`,
+  `maxAmountRequired`, `X-PAYMENT` header). This tool checks **V2** only. A V1 service gets SCH-001 FAIL
+  ("unsupported protocol version 1") and, if it sends the requirements in the body, an HTTP-002 FAIL that
+  says it looks like V1. That is accurate, but it is not a statement that a V1 service is broken.
+- That guide lists the chains Passport settles on as Base, Polygon, Avalanche, Tempo, Solana, Robinhood
+  and Arc. Kite chain (`eip155:2366` / `eip155:2368`) is not in that list, and the current page does not
+  mention the Pieverse facilitator. The profile's `facilitator_url` comes from `kite-x402-services`
+  (2026-09-11); whether it is still the recommended one was not established.
 
 The 6 vs 18 decimal difference is why the Kite profile includes an amount
 plausibility check: a price written for 6 decimals is dust on an 18-decimal

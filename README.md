@@ -140,7 +140,16 @@ Verified here (see [`docs/TESTING.md`](docs/TESTING.md)):
   facilitator checks were exercised against loopback doubles only. Real Kite RPC and facilitator
   behaviour (rate limits, response quirks) is unobserved. There are **no real testnet payments**.
 - **The Kite profile values are unverified on chain** (`verified_on_chain = false`). They come from
-  `gokite-ai/kite-x402-services`; that the organisation is Kite's official one was not confirmed.
+  `gokite-ai/kite-x402-services`. Kite's Network Information page confirms the chain ids and RPC URLs;
+  Kite's own (older) docs link the `gokite-ai` organisation, which is evidence but not proof that it is
+  Kite's.
+- **The testnet asset is an open question.** Other sources name a different x402 testnet token
+  (`0x0fF5393387ad2f9f691FD6Fd28e07E3969e27e63`, "Test USDT") than the profile's pieUSD. A service on that
+  token fails KITE-003 against the built-in profile; use a custom profile file. See
+  [`docs/RESEARCH.md`](docs/RESEARCH.md) 3.1 and [`docs/LIVE-CHECKS.md`](docs/LIVE-CHECKS.md).
+- **This tool checks x402 V2 only.** Kite's current Passport service provider guide documents V1
+  (`X-PAYMENT` header, `maxAmountRequired`) and settlement on chains other than Kite chain. A V1 service
+  is reported as "unsupported protocol version 1", which is accurate but not a verdict that it is broken.
   `--check-rpc` can confirm the chain id and that the asset address has contract code, not the
   decimals or the EIP-712 domain.
 - The option-matching rule is the **official TS reference server's**, not text from the spec (the

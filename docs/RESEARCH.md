@@ -110,8 +110,8 @@ What is and is not established:
   turns into checks: the facilitator base URL must keep `/v2` (otherwise 404s
   surface as "settlement failed"), and the EIP-712 name/version must match the
   token exactly or every signature is rejected.
-- Not established: that the `gokite-ai` GitHub organisation is Kite's own (see 3.1
-  for the evidence), and anything on chain. The profile files therefore say
+- Not established: anything on chain. (That `gokite-ai` is Kite's GitHub organisation is
+  confirmed, see 3.1.) The profile files therefore say
   `verified_on_chain = false`. `--check-rpc` can confirm the chain id and that the
   asset address has contract code (read-only); it cannot confirm decimals or the
   EIP-712 domain.
@@ -131,9 +131,10 @@ mainnet chain id `2366`, RPC `https://rpc.gokite.ai/`. These match the profiles.
 Corroborated, second hand (aggregator quoting the docs): mainnet USDC.e `0x7aB6f3ed...149e`, name
 `Bridged USDC (Kite AI)`, 6 decimals, EIP-712 name `Bridged USDC (Kite AI)`, version `2`. Matches the profile.
 
-Evidence that `gokite-ai` is Kite's own GitHub organisation: an older snapshot of the service provider
-guide links `https://github.com/gokite-ai/x402` as Kite's reference facilitator implementation. Evidence,
-not proof.
+`gokite-ai` is Kite's own GitHub organisation: confirmed by the project author (2026-11-22), and an older
+snapshot of Kite's service provider guide links `https://github.com/gokite-ai/x402` as its reference
+facilitator implementation. So `kite-x402-services` is Kite's own repository, which makes its constants a
+first-party source (still not read from the chain).
 
 **Open conflict, testnet asset.** `kite-x402-services`, `kite-x402-axum`, `kite-x402-hono` and the README of
 the PyPI package `kite-x402-wrapper` say the x402 testnet token is pieUSD `0x38129cf4...621A` (18 decimals).

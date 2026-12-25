@@ -140,9 +140,8 @@ Verified here (see [`docs/TESTING.md`](docs/TESTING.md)):
   facilitator checks were exercised against loopback doubles only. Real Kite RPC and facilitator
   behaviour (rate limits, response quirks) is unobserved. There are **no real testnet payments**.
 - **The Kite profile values are unverified on chain** (`verified_on_chain = false`). They come from
-  `gokite-ai/kite-x402-services`. Kite's Network Information page confirms the chain ids and RPC URLs;
-  Kite's own (older) docs link the `gokite-ai` organisation, which is evidence but not proof that it is
-  Kite's.
+  `gokite-ai/kite-x402-services`. `gokite-ai` is Kite's GitHub organisation (confirmed by the project author), so
+  these constants are first-party. Kite's Network Information page confirms the chain ids and RPC URLs.
 - **The testnet asset is an open question.** Other sources name a different x402 testnet token
   (`0x0fF5393387ad2f9f691FD6Fd28e07E3969e27e63`, "Test USDT") than the profile's pieUSD. A service on that
   token fails KITE-003 against the built-in profile; use a custom profile file. See

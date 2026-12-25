@@ -69,7 +69,7 @@ kite-x402-compat facilitator --profile kite-testnet     # URL 默认取画像里
 
 - **没有对任何真实的 Kite 端点运行过。** RPC 检查（KITE-008/009）和 facilitator 检查只在本机回环替身上测过；
   **没有真实测试网支付**。
-- **Kite 画像的取值未在链上验证**（`verified_on_chain = false`）；Kite 官方「Network Information」页确认了链 ID 与 RPC；Kite 自家（旧版）文档链接了 `gokite-ai` 组织，这是证据但不是证明。
+- **Kite 画像的取值未在链上验证**（`verified_on_chain = false`）；`gokite-ai` 是 Kite 的 GitHub 组织（项目作者确认），这些常量属于一手来源；Kite 官方「Network Information」页确认了链 ID 与 RPC。
   `--check-rpc` 只能确认链 ID 与资产地址上有合约代码，不能确认小数位或 EIP-712 域。
 - **测试网资产存在未解决的冲突。** 其他来源给出了另一个 x402 测试网代币（`0x0fF5393387ad2f9f691FD6Fd28e07E3969e27e63`，
   "Test USDT"），与画像里的 pieUSD 不同。使用该代币的服务在内置画像下会 KITE-003 失败，请改用自定义画像文件。

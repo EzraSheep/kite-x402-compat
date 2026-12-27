@@ -1,5 +1,6 @@
 //! Guarded HTTP access and black-box inspectors.
 
+pub mod abi;
 pub mod client;
 pub mod cors;
 pub mod facilitator;

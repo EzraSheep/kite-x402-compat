@@ -48,8 +48,8 @@ pub struct ProfileArgs {
     /// kite-mainnet) or the path of a TOML profile file.
     #[arg(long, value_name = "NAME|FILE")]
     pub profile: Option<String>,
-    /// Also ask the profile's JSON-RPC endpoint for the chain id and the asset's
-    /// contract code (read-only: eth_chainId and eth_getCode).
+    /// Also ask the profile's JSON-RPC endpoint for the chain id, the asset's contract code and its
+    /// decimals()/name()/version() (read-only: eth_chainId, eth_getCode, eth_call).
     #[arg(long, requires = "profile")]
     pub check_rpc: bool,
     /// Replace a network's RPC URL for --check-rpc, as NETWORK=URL (repeatable).

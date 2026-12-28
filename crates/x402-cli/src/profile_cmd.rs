@@ -92,7 +92,7 @@ pub async fn rpc_section(l: &Loaded, client: &ClientConfig) -> Vec<TestResult> {
         kite::rpc_results(&l.profile, client, &l.overrides).await
     } else {
         kite::skipped_results(
-            &["KITE-008", "KITE-009"],
+            &["KITE-008", "KITE-009", "KITE-010", "KITE-011"],
             "--check-rpc not given (the RPC checks are opt-in)",
         )
     }

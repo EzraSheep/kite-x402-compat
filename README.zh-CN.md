@@ -5,7 +5,7 @@
 把它指向任意语言/框架实现的 x402 资源服务器或 facilitator，它会逐项告诉你：哪里偏离了协议，
 哪里和 Kite 网络的预期不一致。它只通过 HTTP 访问被测服务，不引用被测代码。
 
-共 56 项检查，每项有稳定的 ID、等级（`normative` / `reference` / `recommended` / `profile`）和
+共 58 项检查，每项有稳定的 ID、等级（`normative` / `reference` / `recommended` / `profile`）和
 规范出处，见 [`docs/PROTOCOL-COVERAGE.md`](docs/PROTOCOL-COVERAGE.md)。
 
 ## 适用场景
@@ -25,7 +25,7 @@
 | --- | --- | --- |
 | `profiles/kite-testnet.toml`、`profiles/kite-mainnet.toml` | `eip155:2368`（pieUSD，18 位小数）与 `eip155:2366`（USDC.e，6 位小数）的资产、EIP-712 域、RPC、facilitator | `kite-x402-compat resource <url> --profile kite-testnet` |
 | `crates/x402-core/src/kite.rs` | KITE-002..007：网络、代币、scheme、EIP-712 域、金额合理性、facilitator 支持 | `cargo test -p kite-x402-compat-core kite` |
-| `crates/x402-http/src/kite.rs` | KITE-001、008、009：画像加载；对 Kite RPC 只读调用 `eth_chainId`、`eth_getCode` | `... --profile kite-testnet --check-rpc` |
+| `crates/x402-http/src/kite.rs` | KITE-001、008..011：画像加载；对 Kite RPC 只读调用 `eth_chainId`、`eth_getCode`、`eth_call`（`decimals()`、`name()`、`version()`） | `... --profile kite-testnet --check-rpc` |
 | `crates/x402-cli/tests/kite.rs` | 用真实二进制对「Kite 形态」的挑战、facilitator、JSON-RPC 节点做端到端测试 | `cargo test -p kite-x402-compat --test kite` |
 
 画像数据来自 `gokite-ai/kite-x402-services`（rev `893a275`，Apache-2.0），`kite-x402-axum` 与
@@ -70,7 +70,7 @@ kite-x402-compat facilitator --profile kite-testnet     # URL 默认取画像里
 - **没有对任何真实的 Kite 端点运行过。** RPC 检查（KITE-008/009）和 facilitator 检查只在本机回环替身上测过；
   **没有真实测试网支付**。
 - **Kite 画像的取值未在链上验证**（`verified_on_chain = false`）；`gokite-ai` 是 Kite 的 GitHub 组织（项目作者确认），这些常量属于一手来源；Kite 官方「Network Information」页确认了链 ID 与 RPC。
-  `--check-rpc` 只能确认链 ID 与资产地址上有合约代码，不能确认小数位或 EIP-712 域。
+  `--check-rpc` 会核对链 ID、资产合约代码与 `decimals()`，并把 `name()` / `version()` 与画像的 EIP-712 域比对；最后一项不能作为结论（代币的签名域名可以不同于 `name()`），也未计算 `DOMAIN_SEPARATOR()`。
 - **测试网资产存在未解决的冲突。** 其他来源给出了另一个 x402 测试网代币（`0x0fF5393387ad2f9f691FD6Fd28e07E3969e27e63`，
   "Test USDT"），与画像里的 pieUSD 不同。使用该代币的服务在内置画像下会 KITE-003 失败，请改用自定义画像文件。
   详见 [`docs/RESEARCH.md`](docs/RESEARCH.md) 3.1 与 [`docs/LIVE-CHECKS.md`](docs/LIVE-CHECKS.md)。

@@ -16,7 +16,7 @@ $ kite-x402-compat inspect fixtures/valid/payment-required.spec-example.b64
 15 checks: 14 passed, 0 failed, 0 warnings, 1 skipped, 0 errors
 ```
 
-56 checks, each with a stable ID, a level (`normative`, `reference`, `recommended`, `profile`) and a
+58 checks, each with a stable ID, a level (`normative`, `reference`, `recommended`, `profile`) and a
 spec reference: [`docs/PROTOCOL-COVERAGE.md`](docs/PROTOCOL-COVERAGE.md).
 
 ## What it is for
@@ -39,7 +39,7 @@ faults, HEAD, cache leaks, MCP, ...). Overlap and gaps are mapped per check in
 | --- | --- | --- |
 | `profiles/kite-testnet.toml`, `profiles/kite-mainnet.toml` | Network `eip155:2368` (pieUSD, **18 decimals**) and `eip155:2366` (USDC.e, 6 decimals): asset, EIP-712 domain, RPC, facilitator | `kite-x402-compat resource <url> --profile kite-testnet` |
 | `crates/x402-core/src/kite.rs` | KITE-002..007: right network, token, scheme, EIP-712 domain, amount plausibility, facilitator support | `cargo test -p kite-x402-compat-core kite` |
-| `crates/x402-http/src/kite.rs` | KITE-001, 008, 009: profile loaded; read-only `eth_chainId` and `eth_getCode` against Kite's RPC | `... --profile kite-testnet --check-rpc` |
+| `crates/x402-http/src/kite.rs` | KITE-001, 008..011: profile loaded; read-only `eth_chainId`, `eth_getCode` and `eth_call` (`decimals()`, `name()`, `version()`) against Kite's RPC | `... --profile kite-testnet --check-rpc` |
 | `crates/x402-cli/tests/kite.rs` | Runs the real binary against Kite-shaped challenges, facilitators and a JSON-RPC node | `cargo test -p kite-x402-compat --test kite` |
 
 The profile values come from `gokite-ai/kite-x402-services` (rev `893a275`, Apache-2.0), which
@@ -117,7 +117,7 @@ signatures: `signature`, `authorization`, `privateKey` and similar keys are reda
 ## Safety
 
 - `resource`, `facilitator` and `inspect` are read-only. `--cors` adds one `OPTIONS`; `--check-rpc`
-  sends `eth_chainId` and `eth_getCode` only.
+  sends `eth_chainId`, `eth_getCode` and `eth_call` of `decimals()`, `name()`, `version()` only.
 - Targets that resolve to loopback, private, link-local (cloud metadata), CGNAT or reserved ranges
   are refused unless `--allow-local`. The connection is pinned to the addresses that were checked,
   redirects are re-validated on every hop, proxy environment variables are ignored.
@@ -149,8 +149,9 @@ Verified here (see [`docs/TESTING.md`](docs/TESTING.md)):
 - **This tool checks x402 V2 only.** Kite's current Passport service provider guide documents V1
   (`X-PAYMENT` header, `maxAmountRequired`) and settlement on chains other than Kite chain. A V1 service
   is reported as "unsupported protocol version 1", which is accurate but not a verdict that it is broken.
-  `--check-rpc` can confirm the chain id and that the asset address has contract code, not the
-  decimals or the EIP-712 domain.
+  `--check-rpc` checks the chain id, the asset's contract code and `decimals()`, and compares `name()` /
+  `version()` with the profile's EIP-712 domain; that last comparison is not conclusive (a token can sign
+  with a domain name other than `name()`), and `DOMAIN_SEPARATOR()` is not computed.
 - The option-matching rule is the **official TS reference server's**, not text from the spec (the
   spec leaves it open); those checks are labelled `reference` and only warn where the spec is
   silent. The reference server in `x402-testkit` implements the same rule, so its controls show

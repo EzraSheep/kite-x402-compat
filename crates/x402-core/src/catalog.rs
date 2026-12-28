@@ -477,6 +477,21 @@ pub const CATALOG: &[CheckMeta] = &[
         level: Level::Profile,
         spec_ref: "n/a",
     },
+    CheckMeta {
+        id: "KITE-010",
+        name: "Asset decimals() equals the profile's decimals (opt-in)",
+        category: Category::Kite,
+        level: Level::Profile,
+        spec_ref: "n/a",
+    },
+    CheckMeta {
+        id: "KITE-011",
+        name:
+            "Asset name() / version() equal the profile's EIP-712 domain (opt-in, not conclusive)",
+        category: Category::Kite,
+        level: Level::Recommended,
+        spec_ref: "n/a",
+    },
 ];
 
 /// Looks a check up by ID.

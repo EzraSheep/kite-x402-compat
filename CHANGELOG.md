@@ -4,7 +4,7 @@
 
 First release.
 
-- 56 catalogued checks (`docs/PROTOCOL-COVERAGE.md`): HTTP transport, header encoding, schema, option
+- 58 catalogued checks (`docs/PROTOCOL-COVERAGE.md`): HTTP transport, header encoding, schema, option
   list, facilitator `/supported`, CORS, cache, option matching probe, payment lifecycle probe, Kite
   profile.
 - Commands: `inspect`, `resource`, `facilitator`, `probe`, `self-test`.

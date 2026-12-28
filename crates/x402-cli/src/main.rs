@@ -194,7 +194,7 @@ async fn run(cli: Cli) -> Result<i32, String> {
                 None => b.extend(kite::skipped_results(
                     &[
                         "KITE-001", "KITE-002", "KITE-003", "KITE-004", "KITE-005", "KITE-006",
-                        "KITE-008", "KITE-009",
+                        "KITE-008", "KITE-009", "KITE-010", "KITE-011",
                     ],
                     "--profile not given",
                 )),
@@ -249,7 +249,9 @@ async fn run(cli: Cli) -> Result<i32, String> {
                     b.extend(profile_cmd::rpc_section(l, &client).await);
                 }
                 None => b.extend(kite::skipped_results(
-                    &["KITE-001", "KITE-007", "KITE-008", "KITE-009"],
+                    &[
+                        "KITE-001", "KITE-007", "KITE-008", "KITE-009", "KITE-010", "KITE-011",
+                    ],
                     "--profile not given",
                 )),
             }

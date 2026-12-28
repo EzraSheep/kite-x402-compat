@@ -50,6 +50,9 @@ Selectors: `name()` `0x06fdde03`, `symbol()` `0x95d89b41`, `decimals()` `0x313ce
 same. A call that reverts or returns `0x` means the contract lacks that function, not that the token is
 wrong.
 
+`--check-rpc` now does the `eth_getCode`, `decimals()`, `name()` and `version()` part for the profile's
+asset (KITE-009..011); the loop above is still the way to look at the *other* candidate token.
+
 Fill in:
 
 | Token | has code | name() | symbol() | decimals() | version() |
@@ -60,7 +63,7 @@ Fill in:
 The EIP-712 domain `name` is usually `name()` but is not guaranteed to be: a token can sign with a
 different domain name than the one it reports. To be sure, compare `DOMAIN_SEPARATOR()` (`0x3644e515`)
 with the value you compute from `(name, version, chainId, token address)`; only then is the profile's
-`eip712_name` / `eip712_version` confirmed. This tool does not compute it yet.
+`eip712_name` / `eip712_version` confirmed. This tool does not compute it (KITE-011 only compares `name()` / `version()`, and says it is not conclusive).
 
 ## 3. Run the tool against the live endpoints
 

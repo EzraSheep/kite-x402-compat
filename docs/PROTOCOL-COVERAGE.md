@@ -80,6 +80,8 @@ target; `offline` means it only runs on a saved object through
 | KITE-007 | Facilitator advertises the profile's version/scheme/network | spec 7.3 | profile | None found | implemented |
 | KITE-008 | RPC `eth_chainId` equals the profile network (opt-in) | n/a | profile | None found | implemented |
 | KITE-009 | Asset address has contract code on the RPC (opt-in) | n/a | profile | None found | implemented |
+| KITE-010 | Asset `decimals()` equals the profile's decimals (opt-in) | n/a | profile | None found | implemented |
+| KITE-011 | Asset `name()` / `version()` equal the profile's EIP-712 domain (opt-in, not conclusive) | n/a | recommended | None found | implemented |
 
 ## Deliberately not covered (use x402-conformance)
 
@@ -108,9 +110,9 @@ MCP and A2A. This project links to that tool instead of copying its checks.
   origins; v1 header spellings (`X-PAYMENT`, `X-PAYMENT-RESPONSE`) are not checked;
   the 60 s `Max-Age` threshold is this tool's reading of "non-trivial".
 - The Kite profile values come from `gokite-ai/kite-x402-services` (mirrored by two
-  community projects) and are not verified on chain; `--check-rpc` confirms only the
-  chain id and that the asset address has contract code, not decimals or the
-  EIP-712 domain. The testnet asset is an open question (another token is named by an older Kite
+  community projects) and are not verified on chain; `--check-rpc` confirms the chain id, the asset's contract
+  code and `decimals()`; KITE-011 compares `name()` / `version()` with the EIP-712 domain
+  and is not conclusive (`DOMAIN_SEPARATOR()` is not computed). The testnet asset is an open question (another token is named by an older Kite
   guide, docs/RESEARCH.md 3.1), and the checks target x402 V2 while Kite's current
   Passport guide documents V1.
 - Scheme-declared dynamic `extra` fields cannot be discovered black-box; the

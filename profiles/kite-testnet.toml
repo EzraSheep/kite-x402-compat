@@ -4,8 +4,9 @@
 # network reference" and services/open-meteo-weather/src/kite.ts, revision
 # 893a275); kite-x402-axum and kite-x402-hono mirror them field for field. That
 # GitHub organisation is Kite's own (confirmed by the project author), so these constants are first-party;
-# nothing here was verified on chain. `--check-rpc` can confirm the chain id and that the asset
-# address has contract code; it cannot confirm decimals or the EIP-712 domain.
+# nothing here was verified on chain. `--check-rpc` confirms the chain id, that the asset address has
+# contract code and its decimals(), and compares name()/version() with the EIP-712 domain below (not
+# conclusive: the domain is only fully confirmed by comparing DOMAIN_SEPARATOR(), which is not computed).
 #
 # OPEN QUESTION (see docs/RESEARCH.md 3.1): an older snapshot of Kite's own service provider guide lists a
 # different x402 testnet token, 0x0fF5393387ad2f9f691FD6Fd28e07E3969e27e63 ("Test USDT"). If your service

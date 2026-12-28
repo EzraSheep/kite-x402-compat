@@ -112,9 +112,9 @@ What is and is not established:
   token exactly or every signature is rejected.
 - Not established: anything on chain. (That `gokite-ai` is Kite's GitHub organisation is
   confirmed, see 3.1.) The profile files therefore say
-  `verified_on_chain = false`. `--check-rpc` can confirm the chain id and that the
-  asset address has contract code (read-only); it cannot confirm decimals or the
-  EIP-712 domain.
+  `verified_on_chain = false`. `--check-rpc` checks the chain id, the asset's contract
+  code and `decimals()` (read-only), and compares `name()` / `version()` with the EIP-712 domain, which is
+  not conclusive; `DOMAIN_SEPARATOR()` is not computed.
 
 ### 3.1 What Kite's own documentation says (read 2026-11-22)
 

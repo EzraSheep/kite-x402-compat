@@ -94,7 +94,7 @@ async fn without_a_profile_the_kite_checks_are_skipped_not_hidden() {
     assert_eq!(out.status.code(), Some(0));
     for id in [
         "KITE-001", "KITE-002", "KITE-003", "KITE-004", "KITE-005", "KITE-006", "KITE-008",
-        "KITE-009",
+        "KITE-009", "KITE-010", "KITE-011",
     ] {
         assert_eq!(status_of(&r, id), Status::Skip, "{id}");
     }
@@ -193,27 +193,59 @@ async fn a_custom_profile_file_works_and_a_bad_one_is_a_usage_error() {
     );
 }
 
-async fn rpc(chain_id: &'static str, code: &'static str) -> SocketAddr {
-    async fn handler(
-        axum::extract::State(s): axum::extract::State<(&'static str, &'static str)>,
-        Json(req): Json<Value>,
-    ) -> Json<Value> {
-        let result = match req["method"].as_str() {
-            Some("eth_chainId") => json!(s.0),
-            _ => json!(s.1),
-        };
-        Json(json!({"jsonrpc": "2.0", "id": 1, "result": result}))
+/// ABI-encoded `string`, as a node returns it (hand-written layout, not a captured response).
+fn abi_string(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = format!("0x{:064x}{:064x}", 32, b.len());
+    for byte in b {
+        out.push_str(&format!("{byte:02x}"));
     }
-    serve(
-        Router::new()
-            .route("/", post(handler))
-            .with_state((chain_id, code)),
-    )
+    out.push_str(&"00".repeat(b.len().div_ceil(32) * 32 - b.len()));
+    out
+}
+
+#[derive(Clone)]
+struct Node {
+    chain_id: &'static str,
+    code: &'static str,
+    decimals: u64,
+}
+
+async fn rpc(chain_id: &'static str, code: &'static str) -> SocketAddr {
+    rpc_node(Node {
+        chain_id,
+        code,
+        decimals: 18,
+    })
     .await
 }
 
+async fn rpc_node(node: Node) -> SocketAddr {
+    async fn handler(
+        axum::extract::State(n): axum::extract::State<Node>,
+        Json(req): Json<Value>,
+    ) -> Json<Value> {
+        let result = match req["method"].as_str() {
+            Some("eth_chainId") => json!(n.chain_id),
+            Some("eth_getCode") => json!(n.code),
+            _ => match req["params"][0]["data"].as_str() {
+                Some("0x313ce567") => json!(format!("0x{:064x}", n.decimals)),
+                Some("0x06fdde03") => json!(abi_string("pieUSD")),
+                Some("0x54fd4d50") => json!(abi_string("1")),
+                _ => {
+                    return Json(
+                        json!({"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted"}}),
+                    )
+                }
+            },
+        };
+        Json(json!({"jsonrpc": "2.0", "id": 1, "result": result}))
+    }
+    serve(Router::new().route("/", post(handler)).with_state(node)).await
+}
+
 #[tokio::test(flavor = "multi_thread")]
-async fn check_rpc_confirms_chain_id_and_contract_code() {
+async fn check_rpc_confirms_chain_id_contract_code_decimals_and_domain() {
     let node = rpc("0x940", "0x6080").await;
     let (out, r) = resource_report(
         testnet_option(),
@@ -227,8 +259,9 @@ async fn check_rpc_confirms_chain_id_and_contract_code() {
     )
     .await;
     assert_eq!(out.status.code(), Some(0), "{r:?}");
-    assert_eq!(status_of(&r, "KITE-008"), Status::Pass);
-    assert_eq!(status_of(&r, "KITE-009"), Status::Pass);
+    for id in ["KITE-008", "KITE-009", "KITE-010", "KITE-011"] {
+        assert_eq!(status_of(&r, id), Status::Pass, "{id}");
+    }
 
     let wrong = rpc("0x93e", "0x").await; // chain 2366 and no contract
     let (out, r) = resource_report(
@@ -245,6 +278,41 @@ async fn check_rpc_confirms_chain_id_and_contract_code() {
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(status_of(&r, "KITE-008"), Status::Fail);
     assert_eq!(status_of(&r, "KITE-009"), Status::Fail);
+    // nothing to ask a token that is not there
+    assert_eq!(status_of(&r, "KITE-010"), Status::Skip);
+    assert_eq!(status_of(&r, "KITE-011"), Status::Skip);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_with_the_wrong_decimals_fails_kite_010_with_exit_1() {
+    // a 6-decimal token where the testnet profile expects 18
+    let node = rpc_node(Node {
+        chain_id: "0x940",
+        code: "0x6080",
+        decimals: 6,
+    })
+    .await;
+    let (out, r) = resource_report(
+        testnet_option(),
+        &[
+            "--profile",
+            "kite-testnet",
+            "--check-rpc",
+            "--rpc-url",
+            &format!("eip155:2368=http://{node}/"),
+        ],
+    )
+    .await;
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(status_of(&r, "KITE-010"), Status::Fail);
+    let m = &r
+        .results
+        .iter()
+        .find(|x| x.id == "KITE-010")
+        .unwrap()
+        .message;
+    assert!(m.contains("decimals() is 6") && m.contains("18"), "{m}");
+    assert_eq!(status_of(&r, "KITE-008"), Status::Pass);
 }
 
 #[test]
@@ -393,7 +461,9 @@ async fn facilitator_without_a_profile_skips_the_kite_checks() {
         "json",
     ]);
     let r = report(&run(c).await);
-    for id in ["KITE-001", "KITE-007", "KITE-008", "KITE-009"] {
+    for id in [
+        "KITE-001", "KITE-007", "KITE-008", "KITE-009", "KITE-010", "KITE-011",
+    ] {
         assert_eq!(status_of(&r, id), Status::Skip, "{id}");
     }
 }

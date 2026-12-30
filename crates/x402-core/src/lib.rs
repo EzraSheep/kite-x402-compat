@@ -8,6 +8,7 @@ pub mod amount;
 pub mod caip2;
 pub mod catalog;
 pub mod codec;
+pub mod eip712;
 pub mod finding;
 pub mod kite;
 pub mod matching;
